@@ -56,7 +56,7 @@ import { BaseVariable, VariableEvents } from '../variables/base-variable';
 import { BlurView } from 'expo-blur';
 import * as NavigationBar from 'expo-navigation-bar';
 import moment, { Moment } from 'moment';
-import ErrorBoundary from '../core/error-boundary.component';
+import { Slot } from 'expo-router';
 
 declare const window: any;
 
@@ -99,7 +99,7 @@ const SUPPORTED_SERVICES = {
   i18nService: AppI18nService
 };
 (global as any)['axios'] = axios;
-export default abstract class BaseApp extends React.Component implements NavigationService {
+export default abstract class BaseApp extends React.Component{
 
   Actions: any = {};
   Variables: any = {};
@@ -609,23 +609,17 @@ export default abstract class BaseApp extends React.Component implements Navigat
                       <ErrorBoundary currentPage={this.appConfig.currentPage}>
                       {this.renderIosStatusbarInsetsView(isEdgeToEdgeApp, insets)}
                       <View style={{ flex: 1 }}>
-                          <View style={styles.container}>
-                            <GestureHandlerRootView style={styles.container}>
-                              <AppNavigator
-                                app={this}
-                                landingPage={(this.props as any).pageName}
-                                landingPageParams={(this.props as any)?.pageName && this.props}
-                                hideDrawer={this.appConfig.drawer?.getContent() === null}
-                                drawerContent={() => this.appConfig.drawer ? this.getProviders(this.appConfig.drawer.getContent()) : null}
-                                drawerAnimation={this.appConfig.drawer?.getAnimation()}></AppNavigator>
-                               <FixedViewContainer>
-                                  {commonPartial}
-                                </FixedViewContainer>
-                            </GestureHandlerRootView>
-                          </View>
-                          {this.appConfig.url ?
-                            (<WmNetworkInfoToaster appLocale={this.appConfig.appLocale}></WmNetworkInfoToaster>)
-                            : null}
+                        <View style={styles.container}>
+                          <GestureHandlerRootView style={styles.container}>
+                            <Slot />
+                            <FixedViewContainer>
+                              {commonPartial}
+                            </FixedViewContainer>
+                          </GestureHandlerRootView>
+                        </View>
+                        {this.appConfig.url ?
+                          (<WmNetworkInfoToaster appLocale={this.appConfig.appLocale}></WmNetworkInfoToaster>)
+                          : null}
                         {this.renderToasters()}
                         {this.renderDialogs()}
                         {this.renderDisplayManager()}

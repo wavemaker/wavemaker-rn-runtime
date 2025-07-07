@@ -17,6 +17,7 @@ declare const window: any;
 
 export interface PageProps extends FragmentProps {
   route: any;
+  segment: string;
   navigation: any;
   destroyMe: Function;
 }
@@ -36,8 +37,8 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       setTimeout(() => {
         SplashScreen.hideAsync();
       }, 300);
-      this.pageName = props.route.name;
-      this.pageParams = props.route.params;
+      this.pageName = props.segment.replace("/index", "");
+      this.pageParams = {};
       this.appConfig.currentPage = this;
       this.appConfig.drawer?.setContent(null);
       this.serviceDefinitions = this.App.serviceDefinitions;
@@ -53,7 +54,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
         this.App.appConfig.diagnostics.pageStartTime = Date.now();
       }
 
-      setCurrentPageInAppLayout(props.route.name);
+      setCurrentPageInAppLayout(props.segment.replace("/index", ""));
     }
 
     onComponentInit(w: BaseComponent<any, any, any>) {

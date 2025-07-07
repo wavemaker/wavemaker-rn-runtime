@@ -1,12 +1,11 @@
 import React, { createRef, RefObject } from 'react';
-import { KeyboardAvoidingView, Platform, View, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { KeyboardAvoidingView, Platform, View, NativeSyntheticEvent, NativeScrollEvent, ScrollView } from 'react-native';
 import { isWebPreviewMode } from '@wavemaker/app-rn-runtime/core/utils';
 import { HideMode } from '@wavemaker/app-rn-runtime/core/if.component';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 
 import WmPageContentProps from './page-content.props';
 import { DEFAULT_CLASS, WmPageContentStyles } from './page-content.styles';
-import { ScrollView } from 'react-native-gesture-handler';
 import WmLottie from '@wavemaker/app-rn-runtime/components/basic/lottie/lottie.component';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
