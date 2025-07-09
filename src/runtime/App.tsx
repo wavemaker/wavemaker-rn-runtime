@@ -38,7 +38,6 @@ import AppModalService from './services/app-modal.service';
 import AppToastService from './services/app-toast.service';
 import AppPartialService from './services/partial.service';
 import AppSpinnerService from './services/app-spinner.service';
-import { AppNavigator } from './App.navigator';
 import { SecurityProvider } from '../core/security.service';
 import { CameraProvider } from '../core/device/camera-service';
 import CameraService from './services/device/camera-service';

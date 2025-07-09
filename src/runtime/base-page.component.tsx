@@ -1,6 +1,6 @@
 import { clone, isEqual } from 'lodash';
 import React, { ReactNode } from 'react';
-import { CommonActions } from '@react-navigation/native';
+import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { BaseComponent } from '@wavemaker/app-rn-runtime/core/base.component';
 
@@ -16,10 +16,10 @@ import { setCurrentPageInAppLayout } from '../core/utils';
 declare const window: any;
 
 export interface PageProps extends FragmentProps {
-  route: any;
   segment: string;
   navigation: any;
   destroyMe: Function;
+  params?: any;
 }
 
 export interface PageState extends FragmentState<PageProps> {}
@@ -37,8 +37,11 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       setTimeout(() => {
         SplashScreen.hideAsync();
       }, 300);
+      console.log('[BasePage] Now on page:', this.pageName);
+      console.log("BASE PAGE::",props)
       this.pageName = props.segment.replace("/index", "");
-      this.pageParams = {};
+      this.pageParams = props.params || {};
+      console.log(`[BasePage] Setting currentPage to:`, this.pageName, this);
       this.appConfig.currentPage = this;
       this.appConfig.drawer?.setContent(null);
       this.serviceDefinitions = this.App.serviceDefinitions;
@@ -119,6 +122,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
 
     componentWillUnmount() {
       super.componentWillUnmount();
+      console.log("Hey This is componentWillUnmount", this.pageName);
       this.App.notify('pageDestroyed', this);
     }
 
@@ -135,7 +139,6 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     }
 
     async onBeforePageLeave(currentPage: string, nextPage: string) {
-      //method can be override by the user from studio;
       return true;
     }
 
@@ -144,27 +147,18 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       if(!isNavigable){
         return Promise.resolve();
       }
-
-      const navigation = (this.props as PageProps).navigation;
+      console.log("Hey This is goToPage", pageName, "this.props", this.props);
       const _params = clone(params);
       _params && delete _params['pageName'];
       this.App.appConfig.diagnostics.pageStartTime = Date.now();
       if (pageName !== this.pageName || !isEqual(_params || null, this.pageParams || null)) {
         if (pageName === this.pageName) {
-          navigation.push(pageName, _params);
+          router.push({ pathname: `/${pageName}`, params: _params });
         } else if (clearCahe) {
-          navigation.dispatch(CommonActions.reset({
-            index: 0,
-            routes: [
-              { name: pageName, params: params }
-            ]}));
-        } else {
-          navigation.navigate(pageName, _params);
-        }
-        if (this.cache) {
-          this.onDetach();
-        } else {
+          router.replace({ pathname: `/${pageName}`, params: _params });
           this.props.destroyMe();
+        } else { 
+          router.push({ pathname: `/${pageName}`, params: _params });
         }
       } else {
         (this.props as PageProps).navigation.closeDrawer();
@@ -185,20 +179,10 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     }
 
     async goBack() {
-      const navigation = (this.props as PageProps).navigation;
-      const routes = navigation.getState()?.routes;
-      let isNavigable = true;
-
-      if(navigation.canGoBack()){
-        isNavigable = await this.canNavigate(this.pageName, routes[routes.length - 2].name)
-      }
-      if(!isNavigable){
-        return Promise.resolve();
-      }
-
       this.App.appConfig.diagnostics.pageStartTime = Date.now();
-      if (navigation.canGoBack()) {
-        navigation.goBack();
+      const canGoBack = router.canGoBack();
+      if (canGoBack) {
+        router.back();
       } else if (window && window.history) {
         window.history.back();
       }
