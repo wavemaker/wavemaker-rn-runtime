@@ -153,12 +153,12 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       this.App.appConfig.diagnostics.pageStartTime = Date.now();
       if (pageName !== this.pageName || !isEqual(_params || null, this.pageParams || null)) {
         if (pageName === this.pageName) {
-          router.push({ pathname: `/${pageName}`, params: _params });
+          router.push({ pathname: `/${pageName}/${pageName}`, params: _params });
         } else if (clearCahe) {
-          router.replace({ pathname: `/${pageName}`, params: _params });
+          router.replace({ pathname: `/${pageName}/${pageName}`, params: _params });
           this.props.destroyMe();
         } else { 
-          router.push({ pathname: `/${pageName}`, params: _params });
+          router.push({ pathname: `/${pageName}/${pageName}`, params: _params });
         }
       } else {
         (this.props as PageProps).navigation.closeDrawer();

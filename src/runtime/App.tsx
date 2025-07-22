@@ -587,7 +587,7 @@ export default abstract class BaseApp extends React.Component{
     return false;
   }
 
-  renderApp(commonPartial: React.ReactNode, appNavbarPartial: React.ReactNode, appTabbarPartial: React.ReactNode) {
+  renderApp(commonPartial: React.ReactNode, children: React.ReactNode) {
     this.autoUpdateVariables.forEach(value => this.Variables[value]?.invokeOnParamChange());
     const edgeToEdgeConfig = this.appConfig?.edgeToEdgeConfig;
     const statusbarConfig = this.appConfig?.edgeToEdgeConfig?.statusbarConfig;
@@ -614,13 +614,7 @@ export default abstract class BaseApp extends React.Component{
                       <View style={{ flex: 1 }}>
                         <View style={styles.container}>
                           <GestureHandlerRootView style={styles.container}>
-                            {!this.appConfig.currentPage?.showAppNavbar && <FixedViewContainer>
-                              {appNavbarPartial}
-                            </FixedViewContainer>}
-                            <Slot />
-                            {!this.appConfig.currentPage?.showAppTabbar && <FixedViewContainer>
-                              {appTabbarPartial}
-                            </FixedViewContainer>}
+                            {children || <Slot />}
                             <FixedViewContainer>
                               {commonPartial}
                             </FixedViewContainer>
