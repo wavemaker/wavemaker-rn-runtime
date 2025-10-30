@@ -13,6 +13,7 @@ import BaseFragment, { FragmentProps, FragmentState } from './base-fragment.comp
 import { Watcher } from './watcher';
 import { setCurrentPageInAppLayout } from '../core/utils';
 import { ScreenCaptureProtectionConsumer, ScreenCaptureProtectionContextType } from '../core/screen-capture-protection.service';
+import { Alert } from 'react-native';
 declare const window: any;
 
 export interface PageProps extends FragmentProps {
@@ -32,6 +33,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     private drawerContent = null as React.ReactNode;
     private drawerType = '';
     private screenCaptureContext: ScreenCaptureProtectionContextType | null = null;
+    private pageWidget: WmPage | null = null;
 
     constructor(props: PageProps) {
       super(props);
@@ -65,6 +67,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       super.onComponentInit(w);
       if (w instanceof WmPage) {
         this.targetWidget = w;
+        this.pageWidget = w;
         const props = w.props as any;
         this.cache = !(props.cache === false);
         this.refreshdataonattach = !(props.refreshdataonattach === false);
@@ -121,13 +124,34 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
           if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
             this.screenCaptureContext.enableProtection();
           }
+          if (this.pageWidget) {
+            Alert.alert('Alert on base page focus ');
+            this.pageWidget.pageFocus();
+          }
         }));
         
         this.cleanup.push((this.props as PageProps).navigation.addListener('blur', () => {
+          Alert.alert('Alert on base page blur ');
           if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
             this.screenCaptureContext.disableProtection();
           }
+          if (this.pageWidget) {
+            this.pageWidget.pageBlur();
+          }
         }));
+
+        // Manually trigger focus logic for initial mount.
+        // React Navigation's focus event may have already fired before listener registration
+        const navigation = (this.props as PageProps).navigation;
+        if (navigation.isFocused && navigation.isFocused()) {
+          if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
+            this.screenCaptureContext.enableProtection();
+          }
+          if (this.pageWidget) {
+            Alert.alert('Alert on initial page mount (manual trigger)');
+            this.pageWidget.pageFocus();
+          }
+        }
       });
     }
 
