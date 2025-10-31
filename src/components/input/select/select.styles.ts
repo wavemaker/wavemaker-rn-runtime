@@ -154,7 +154,12 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
   addStyle(DEFAULT_CLASS + '-disabled', '', {
       root : {
         backgroundColor: themeVariables.inputDisabledBgColor
-      }
+      },
+      arrowButton: {
+        root: {
+          opacity: 0.5
+        }
+      } as WmButtonStyles
   });
   addStyle('select-dropdown', '', {
     modal: {
