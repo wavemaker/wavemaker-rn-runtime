@@ -287,6 +287,11 @@ export class Theme {
                 stylePropertyValue = stylePropertyValue.replace('vh','')
                 style[k] = Number(stylePropertyValue)/100 * screenHeight
             }
+
+            if((typeof stylePropertyValue === 'string' && stylePropertyValue.endsWith('px'))) {
+                stylePropertyValue = stylePropertyValue.replace('px','')
+                style[k] = parseFloat(stylePropertyValue);
+            }
         })
         Object.keys(style).forEach((k, i) => this.cleanseStyleProperties(style[k]));
         return style;
