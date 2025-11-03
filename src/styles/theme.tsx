@@ -275,6 +275,9 @@ export class Theme {
                 }
               }        
         }
+        if (!isNil(style['color']) && style['color'] === 'transparent') {
+            style['color'] = 'rgba(255, 255, 255, 0)'
+        }
         let screenWidth = Dimensions.get('window').width;
         let screenHeight = Dimensions.get('window').height;
         Object.keys(style).forEach((k, i) => {
@@ -457,14 +460,7 @@ export const ThemeConsumer = ThemeContext.Consumer;
         for(let i = 1; i <= 10; i++) {
             addStyle(`elevate${i}`, '', {
                 root : {
-                    shadowColor: "#000000",
-                    shadowOffset: {
-                        width: i,
-                        height: i,
-                    },
-                    shadowOpacity: 0.27,
-                    shadowRadius: i,
-                    elevation: i,
+                    boxShadow: `${i}px ${i}px ${i}px rgba(0, 0, 0, 0.27)`,
                     zIndex: 1
                 }
             });
