@@ -85,8 +85,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
           borderColor: themeVariables.checkedBorderColor,
         },
         text: {
-          fontSize: 16,
-          color: themeVariables.labelDefaultColor
+          fontSize: 16
         },
         icon : {
           color: themeVariables.checkedColor,
@@ -111,9 +110,6 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     root : {
       color: themeVariables.checkedDisabledColor,
       opacity: 0.8
-    },
-    text : {
-      color: themeVariables.checkedDisabledColor
     }
   });
 });

@@ -1,4 +1,4 @@
-import { TextStyle, ViewStyle } from 'react-native';
+import { TextStyle } from 'react-native';
 import BASE_THEME, { AllStyle } from '@wavemaker/app-rn-runtime/styles/theme';
 import { BaseStyles, defineStyles } from '@wavemaker/app-rn-runtime/core/base.component';
 import { WmSearchStyles } from '@wavemaker/app-rn-runtime/components/basic/search/search.styles';
@@ -12,7 +12,8 @@ export type WmChipsStyles = BaseStyles & {
   chipsWrapper: AllStyle;
   search: WmSearchStyles;
   searchContainer: AllStyle;
-  activeChip: BaseStyles;
+  activeChip: AllStyle;
+  activeChipLabel: TextStyle;
   clearIcon: WmIconStyles;
   doneIcon: WmIconStyles;
   imageStyles: WmPictureStyles;
@@ -111,15 +112,13 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         borderColor: themeVariables.chipborderColor
       },
       activeChip: {
-        root: {
-          backgroundColor: themeVariables.chipSelectedContainerColor,
-          borderColor: themeVariables.chipSelectedOutlineColor,
-          borderWidth: 0
-        } as ViewStyle,
-        text: {
-          color: themeVariables.chipActiveTextColor
-        } as TextStyle,
-      } as BaseStyles,
+        backgroundColor: themeVariables.chipSelectedContainerColor,
+        borderColor: themeVariables.chipSelectedOutlineColor,
+        borderWidth: 0
+      },
+      activeChipLabel: {
+        color: themeVariables.chipActiveTextColor
+      },
       searchContainer: {
         width: '100%',
         flexDirection: 'column'
