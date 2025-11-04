@@ -55,29 +55,27 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
   }
 
   public pageFocus(): void {
-    Alert.alert('startNetworkMonitoring got called!');
     if (this._networkMonitoringActive || !this.props.showOfflineBanner) {
       return;
     }
     this._networkMonitoringActive = true;
     
     this._unsubscribeNetworkState = NetworkService.notifier.subscribe('onNetworkStateChange', (networkState: any) => {
-      const connected = networkState.isConnected && networkState.isNetworkAvailable;
+      const connected = networkState[0]?.isConnected && networkState[0]?.isNetworkAvailable;
+      Alert.alert(`onNetworkStateChange: ${connected}`);
       if (this.state.isConnected !== connected) {
           this.setState({ ...this.state, isConnected: connected } as WmPageState);
       }
     });
     
     // Do the initial check for network state. The above subscribe listener will not be called in this case.
-    const currentState = NetworkService.getState();
-    if (currentState) {
-        const connected = currentState.isConnected && currentState.isNetworkAvailable;
+    const connected = NetworkService.isConnected();
+    if (connected) {
         this.setState({ ...this.state, isConnected: connected } as WmPageState);
     }
   }
 
   public pageBlur(): void {
-    Alert.alert('startNetworkMonitoring got stopped!');
     if (!this._networkMonitoringActive) {
       return;
     }
@@ -102,8 +100,9 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
     NavigationBar.setButtonStyleAsync(buttonStyle);
   }
 
-  onNetworkRetry() {
-    if(!NetworkService.isConnected()) {
+  async onNetworkRetry() {
+    const isConnected = await NetworkService.isConnected();
+    if(!isConnected) {
       return;
     }
     this.setState({ ...this.state, isConnected: true } as WmPageState);
@@ -111,8 +110,8 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
 
   private renderOfflineBanner() {
     return (
-      <WmOfflineBanner onRetry={() => {
-        this.onNetworkRetry();
+      <WmOfflineBanner onRetry={async () => {
+        await this.onNetworkRetry();
         (this.props.listener as BasePage).onNetworkRetry();
       }} />
     );
@@ -120,7 +119,9 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
 
   renderWidget(props: WmPageProps) {
 
-    if (!isWebPreviewMode() && props.showOfflineBanner && !this.state.isConnected) {
+    // TODO: add  props.networkerrorinparent condition to check if the network error is in the parent fragment
+
+    if (!isWebPreviewMode() && props.showOfflineBanner && (!this.state.isConnected)) {
       return this.renderOfflineBanner();
     }
 
