@@ -1,6 +1,5 @@
 import React from 'react';
 import {  DimensionValue, Image, LayoutChangeEvent, View } from 'react-native';
-import {Image as EXPOImage} from 'expo-image';
 import { isNumber } from 'lodash-es';
 import { Tappable } from '@wavemaker/app-rn-runtime/core/tappable.component';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
@@ -12,6 +11,7 @@ import WmPictureProps from './picture.props';
 import { DEFAULT_CLASS, WmPictureStyles } from './picture.styles';
 import { Animatedview } from '@wavemaker/app-rn-runtime/components/basic/animatedview.component';
 import WmSkeleton, { createSkeleton } from '../skeleton/skeleton.component';
+import { PicturePluginConsumer, PicturePluginService } from '@wavemaker/app-rn-runtime/core/device/picture-service';
 
 export class WmPictureState extends BaseComponentState<WmPictureProps> {
   naturalImageWidth: number = 0;
@@ -142,7 +142,7 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
   }
 
   getElementToShow(props: WmPictureProps, imgSrc: any, shapeStyles: WmPictureStyles) {
-    let elementToshow, source;
+    let elementToshow, source: any;
     if (imgSrc && typeof imgSrc === 'object' && typeof imgSrc?.default === 'function') {
       let imgStyle : any = {};
       if (props.resizemode === 'contain') {
@@ -162,15 +162,22 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
     }
     if (this.state.naturalImageWidth || this.state.props.aspectratio) {
       elementToshow = (
-        // * INFO: if any issue arises like freezing of application because of 
-        // * rendering large number of images, check the cache policy.
-        <EXPOImage
-          cachePolicy='memory' 
-          {...this.getTestProps('picture')}
-          style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
-          contentFit={props.resizemode}
-          source={source}
-        />
+        <PicturePluginConsumer>
+          {(pictureService: PicturePluginService) => {
+            const EXPOImage = pictureService.EXPOImage;
+            return (
+              // * INFO: if any issue arises like freezing of application because of 
+              // * rendering large number of images, check the cache policy.
+              <EXPOImage
+                cachePolicy='memory' 
+                {...this.getTestProps('picture')}
+                style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
+                contentFit={props.resizemode}
+                source={source}
+              />
+            )
+          }}
+        </PicturePluginConsumer>
       );
     }
     return elementToshow;
@@ -257,7 +264,7 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
       (this._pictureSource || this._picturePlaceHolder || this.loadImage(props.pictureplaceholder)) :
       (this._picturePlaceHolder || this.loadImage(props.pictureplaceholder));
     const imgSrc: any = this._pictureSource || this._picturePlaceHolder;
-    let elementToshow;
+    let elementToshow: any;
     if (imgSrc) {
       elementToshow = this.getElementToShow(props, imgSrc, shapeStyles);
     }
