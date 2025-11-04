@@ -356,6 +356,7 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
     }
 
     invokeStartUpVariablesAndActions() {
+      this.startUpVariablesError = false;
       this.initVariableSpinner();
       this.startUpActions.map(a => this.Actions[a] && this.Actions[a].invoke());
       return Promise.all(this.startUpVariables.map(s => this.Variables[s] && this.Variables[s].invoke()))

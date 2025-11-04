@@ -9,6 +9,10 @@ import { WmButtonStyles } from '../../basic/button/button.styles';
 export type WmOfflineBannerStyles = BaseStyles & {
   imageContainer: AllStyle;
   textContainer: AllStyle;
+  infoContainer: AllStyle;
+  errorImage: AllStyle;
+  title: AllStyle;
+  subtitle: AllStyle;
 };
 
 export const DEFAULT_CLASS = 'app-offline-banner';
@@ -17,19 +21,42 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
   const defaultStyles: WmOfflineBannerStyles = defineStyles({
     root: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: themeVariables.pageContentBgColor,
       paddingHorizontal: 20,
-    },
-    text: {},
-    imageContainer: {
-      alignItems: 'center',
-      marginBottom: 20,
+      backgroundColor: '#fff',
+      justifyContent: 'center',
     },
     textContainer: {
+    },
+    text: {},
+    infoContainer: {
+      width: '100%',
+      justifyContent: 'center',
+    },
+    imageContainer: {
       alignItems: 'center',
-      marginBottom: 30,
+      marginVertical: 24,
+    },
+    errorImage: {
+      width: '80%',
+      maxWidth: 150,
+      height: undefined,
+      aspectRatio: 1.2,
+      maxHeight: 150,
+      alignSelf: 'center',
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: '700',
+      textAlign: 'center',
+      color: '#2d3748',
+      marginBottom: 8,
+    },
+    subtitle: {
+      fontSize: 14,
+      textAlign: 'center',
+      color: 'black',
+      marginBottom: 24,
+      fontWeight: '400',
     },
   })
 
@@ -53,20 +80,20 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     },
     text: {
       fontSize: 24,
-      fontWeight: '500',
+      fontWeight: '800',
       color: '#000000',
       textAlign: 'center',
       fontFamily: 'monospace'
     },
   } as WmLabelStyles);
 
-  addStyle('offline-banner-subtitle', '', {
+  addStyle('offline-banner-description', '', {
     root: {
       alignSelf: 'center',
     },
     text: {
       fontSize: 16,
-      color: '#a0a0a0',
+      color: '#000000',
       textAlign: 'center',
       lineHeight: 24,
       fontFamily: 'monospace',
@@ -75,7 +102,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
 
   addStyle('offline-banner-retry-button', '', {
     root: {
-      marginTop: 20,
+      marginTop: 30,
       backgroundColor: themeVariables.buttonPrimaryColor,
       paddingVertical: 12,
       borderRadius: 6,
