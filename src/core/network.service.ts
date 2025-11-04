@@ -223,7 +223,7 @@ class NetworkService {
     }
 
     private checkForNetworkStateChange() {
-       if (!isEqual(this._lastKnownNetworkState, networkState)) {
+    if (!isEqual(this._lastKnownNetworkState, networkState)) {
             this._lastKnownNetworkState = clone(networkState);
             this.notifier.notify('onNetworkStateChange', [this._lastKnownNetworkState]);
         }

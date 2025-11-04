@@ -10,5 +10,4 @@ export default class WmPageContentProps extends SkeletonAnimationProps {
     keyboardpersisttaps: 'never'| 'always' | 'handled' = 'never';
     consumenotch: boolean = true;
     onscroll: string = '';
-    isconnected?: boolean = true;
 }
