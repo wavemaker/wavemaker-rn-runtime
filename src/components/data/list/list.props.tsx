@@ -30,7 +30,7 @@ export default class WmListProps extends BaseProps {
     dateformat: string = null as any;
     selecteditem = null as any;
     navigation: 'Scroll' | 'On-Demand' | 'None' = 'None';
-    itemclass: ($item: any, $index: any) => string = null as any;
+    itemclass: ($item: any, $index: any) => string = (item, index) => 'list-group-item';
     getNextPageData: ($event: any, $list: any, page: number) => Promise<any> = null as any;
     pagesize = 20;
     itemsperrow: ResponsiveConfig<number> = {

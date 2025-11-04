@@ -23,7 +23,7 @@ export class WmListState extends BaseComponentState<WmListProps> {
   groupedData: Array<any> = [];
   currentPage = 1;
   maxRecordsToShow = 20;
-  loadingData = true;
+  loadingData = false;
 }
 
 export default class WmList extends BaseComponent<WmListProps, WmListState, WmListStyles> {
@@ -339,14 +339,7 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
               this.keyExtractor?.clear();
             });
           } else {
-            this.updateState({
-              groupedData: (data[0] || props.direction === 'horizontal' ? [{
-                key: 'key',
-                data: data
-              }] : [])
-            } as WmListState, () => {
-              this.keyExtractor?.clear();
-            });
+            // * no need to update the groupedData if neither orderBy nor groupBy is present
           }
         }
         this.itemWidgets = [];
@@ -354,13 +347,6 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
           this.selectFirstItem();
         } else {
           this.deselectAll();
-        }
-        if (isArray($new)){
-          setTimeout(() => {
-            this.updateState({
-              loadingData: false
-            } as WmListState)
-          }, 0)
         }
         break;
       case 'groupby':
@@ -621,23 +607,29 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
     return this.hasMoreData ? ondemandmessage : nodatamessage
   }
 
-  private onLayoutChange(e: LayoutChangeEvent) {
-    // const l = e.nativeEvent.layout;
-    // this.endThreshold = l.height + l.y - 100;
-    // if (!this.endThreshold) {
-    //   this.endThreshold = -1;
-    
-    // }
-  }
+  private onLayoutChange(e: LayoutChangeEvent) {}
 
   private renderWithFlatList(props: WmListProps, isHorizontal = false) {
 
     return (
-      <View style={this.styles.root} 
-      onLayout={e => this.onLayoutChange(e)}
-      >
-        {!isEmpty(this.state.groupedData) ? this.state.groupedData.map((v: any, i) => ((
-          <View style={this.styles.group} key={v.key || this.keyExtractor.getKey(v, true)}>
+      <View style={this.styles.root} onLayout={this.onLayoutChange}>
+        {(!props.groupby && !props.orderby && !isEmpty(props.dataset)) ? (
+          <FlatList
+            ref={(ref) => { this.flatListRefs['simple-list'] = ref; }}
+            data={props.dataset}
+            testID={this.getTestId('flat_list')}
+            key={props.name + '_' + (isHorizontal ? 'H' : 'V') + props.itemsperrow.xs}
+            keyExtractor={(item, i) => this.generateItemKey(item, i, props)}
+            scrollEnabled={isHorizontal}
+            horizontal={isHorizontal}
+            contentContainerStyle={this.styles.listContainer}
+            ListEmptyComponent={(itemInfo) => this.renderEmptyMessage(isHorizontal, itemInfo.item, itemInfo.index, props)}
+            renderItem={(itemInfo) => this.renderItem(itemInfo.item, itemInfo.index, props)}
+            {...(isHorizontal ? { showsHorizontalScrollIndicator: !props.hidehorizontalscrollbar } : { numColumns: this.getNoOfColumns() })}
+            {...(this.getNoOfColumns() > 1 ? {columnWrapperStyle: this.styles.columnWrapper} : {})}
+          />
+        ) : !isEmpty(this.state.groupedData) ? this.state.groupedData.map((v: any, i) => ((
+          <View style={this.styles.group} onLayout={this.onLayoutChange}>
             {this.renderHeader(props, v.key)}
             <FlatList
               ref={(ref) => { this.flatListRefs[v.key || 'main'] = ref; }}
@@ -660,7 +652,7 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
                   caption={this.getCaption(isHorizontal, v.data)}
                   onTap={() => this.loadData()}></WmLabel>)) : null}
           </View>
-        ))) : this.state.loadingData ? this.renderLoadingIcon(props) : this.renderEmptyMessage(isHorizontal, null, null, props)
+        ))) : (isNil(props.dataset)) ? this.renderLoadingIcon(props) : this.renderEmptyMessage(isHorizontal, null, null, props)
         }
       </View>);
   }
@@ -700,14 +692,22 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
     );
   }
 
+  private isHorizontal() {
+    return this.state.props.direction === 'horizontal';
+  }
+
+  private rootViewStyle() {
+    return this.isHorizontal() ? null : { width: '100%' };
+  }
+
   renderWidget(props: WmListProps) {
     this.invokeEventCallback('onBeforedatarender', [this, this.state.props.dataset]);
-    const isHorizontal = (props.direction === 'horizontal');
+    const isHorizontal = this.isHorizontal();
 
     return (
       <View
-        style={isHorizontal ? null : { width: '100%' }}
-        onLayout={(event) => this.handleLayout(event)}
+        style={this.rootViewStyle as any}
+        onLayout={this.handleLayout}
       >
         {this._background}
         {(isHorizontal || !props.groupby) ?
