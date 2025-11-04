@@ -43,9 +43,6 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
     this.setNavigationBarColor();
   }
 
-  componentWillUnmount() {
-    super.componentWillUnmount();
-  }
 
   componentDidUpdate(prevProps: WmPageProps, prevState: WmPageState) {
     super.componentDidUpdate(prevProps, prevState)
