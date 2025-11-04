@@ -70,7 +70,7 @@ export abstract class BaseInputComponent< T extends BaseInputProps, S extends Ba
   onChange(event: any) {
     if (this.state.props.updateon === 'default') {
       this.updateDatavalue(event.target.value, event);
-    }else if(this.state.props.updateon === 'lazy') {
+    }else if(this.state.props.updateon === 'lazy' || 'debounce') {
       if(this.timer !== null) {
         clearTimeout(this.timer);
         this.timer = null;
@@ -78,13 +78,13 @@ export abstract class BaseInputComponent< T extends BaseInputProps, S extends Ba
 
       this.timer = setTimeout(() => {
         this.updateDatavalue(event.target.value, event);
-      }, 300)
+      }, this.state.props.updatedelay)
     }
   }
 
   onChangeText(value: any) {
     this.charlength = value?.length;
-    if(this.state.props.updateon === 'lazy') {
+    if(this.state.props.updateon === 'lazy' || 'debounce') {
       if(this.timer !== null) {
         clearTimeout(this.timer);
         this.timer = null;
@@ -98,7 +98,7 @@ export abstract class BaseInputComponent< T extends BaseInputProps, S extends Ba
           this.updateDatavalue(value, null);
           }
         );
-      }, 300)
+      }, this.state.props.updatedelay)
     }
     else {
       this.updateState({
