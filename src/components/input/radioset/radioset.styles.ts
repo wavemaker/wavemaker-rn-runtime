@@ -42,8 +42,8 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       noscrollitem:{
         flexDirection: 'row',
         alignContent: 'center',
-        marginTop: 8, 
-        marginLeft: 16 
+        marginTop: 8,
+        marginLeft: 16
       } as AllStyle,
       selectedItem: {} as AllStyle,
       selectedLabel: {} as AllStyle,
@@ -85,7 +85,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
           borderColor: themeVariables.checkedBorderColor,
         },
         text: {
-          fontSize: 16,
+          fontSize: 16
         },
         icon : {
           color: themeVariables.checkedColor,
@@ -95,7 +95,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
 });
 
   addStyle(DEFAULT_CLASS, '', defaultStyles);
-  
+
   // Add horizontal form input styles for horizontal form field layouts - positioned early to avoid overriding more specific styles
   addStyle('form-radioset-input-horizontal', '', {
     root: {
@@ -105,7 +105,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     },
     text: {}
   } as BaseStyles);
-  
+
   addStyle(DEFAULT_CLASS + '-disabled', '', {
     root : {
       color: themeVariables.checkedDisabledColor,

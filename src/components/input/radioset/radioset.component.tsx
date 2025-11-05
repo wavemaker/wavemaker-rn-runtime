@@ -47,7 +47,7 @@ export default class WmRadioset extends BaseDatasetComponent<WmRadiosetProps, Wm
   renderChild(item: any, index: any, colWidth?: DimensionValue) {
     const displayText = item.displayexp || item.displayfield;
     const value = this.state.props.datafield === 'All Fields' ? this.getItemKey(item.datafield) : item.datafield;
-    const itemStyle = colWidth  ? [{ width: colWidth }, this.styles.item] 
+    const itemStyle = colWidth  ? [{ width: colWidth }, this.styles.item]
     : [this.styles.noscrollitem];
     const accessibilityProps = { accessibilityLabel: displayText ,
       accessibilityRole: 'radio' as AccessibilityRole,
