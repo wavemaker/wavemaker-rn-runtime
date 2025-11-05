@@ -181,6 +181,7 @@ export const WMTextInput = React.forwardRef((props: (TextInputProps &
            (<TextInput
               {...props}
               {...hideInput || props.customDisplayValue ? opts: {}}
+              {...((props.maxLength !== null) ? { maxLength: props.maxLength } : { maxLength: undefined })}
               placeholder={props.floatingLabel || displayValue ? '' : props.placeholder }
               style={[props.style, hideInput ? {
                 color: 'transparent', 
