@@ -13,7 +13,6 @@ import BaseFragment, { FragmentProps, FragmentState } from './base-fragment.comp
 import { Watcher } from './watcher';
 import { setCurrentPageInAppLayout } from '../core/utils';
 import { ScreenCaptureProtectionConsumer, ScreenCaptureProtectionContextType } from '../core/screen-capture-protection.service';
-import { Alert } from 'react-native';
 declare const window: any;
 
 export interface PageProps extends FragmentProps {
@@ -130,7 +129,6 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
         }));
         
         this.cleanup.push((this.props as PageProps).navigation.addListener('blur', () => {
-          Alert.alert('Alert on base page blur ');
           if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
             this.screenCaptureContext.disableProtection();
           }
