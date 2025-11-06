@@ -605,7 +605,20 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             }
             this.isFixed = false;
             const classname = this.getStyleClassName();
+             {/* 
+                Child text is disappering if we are toggling the borderWidth of parent, on layout change. https://github.com/facebook/react-native/issues/54217 
+                Patch to be removed upon fix release from RN.
+            */}
+            const expo54BorderWidthPatchStyle = {
+                root: {
+                    borderTopWidth: 0,
+                    borderBottomWidth: 0,
+                    borderLeftWidth: 0,
+                    borderRightWidth: 0
+                }
+            };
             this.styles =  this.theme.mergeStyle(
+                expo54BorderWidthPatchStyle,
                 this.getDefaultStyles(),
                 {text: this.theme.getStyle('app-' + selectedLocale)},
                 {text: this.theme.getStyle(this.defaultClass + '-' + selectedLocale)},
