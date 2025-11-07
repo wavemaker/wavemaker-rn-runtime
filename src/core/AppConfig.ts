@@ -41,5 +41,6 @@ export default interface AppConfig {
     },
     screenCaptureProtection: {
         enabled: boolean
-    }
+    },
+    applyBorderWidthStyles?: boolean
 }

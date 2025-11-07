@@ -20,6 +20,8 @@ import { TextIdPrefixConsumer } from './testid.provider';
 import { isScreenReaderEnabled } from './accessibility';
 import { Tappable, TappableContext } from './tappable.component';
 import { WmComponentNode } from './wm-component-tree';
+import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
+
 
 export const WIDGET_LOGGER = ROOT_LOGGER.extend('widget');
 
@@ -100,6 +102,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     private styleOverrides = {} as any;
     public loadAsset: (path: string) => number | string = null as any;
     private i18nService = injector.I18nService.get();
+    private rnAppConfig = injector.get<AppConfig>('APP_CONFIG');
     public testIdPrefix = '';
     private _showView = true;
     public closestTappable?: Tappable;   
@@ -618,7 +621,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                 }
             };
             this.styles =  this.theme.mergeStyle(
-                expo54BorderWidthPatchStyle,
+                this.rnAppConfig?.applyBorderWidthStyles ? expo54BorderWidthPatchStyle : null,
                 this.getDefaultStyles(),
                 {text: this.theme.getStyle('app-' + selectedLocale)},
                 {text: this.theme.getStyle(this.defaultClass + '-' + selectedLocale)},
