@@ -6,7 +6,6 @@ import WmMessageProps from './message.props';
 import { DEFAULT_CLASS, WmMessageStyles } from './message.styles';
 import WmIcon from '../icon/icon.component';
 import WmButton from '../button/button.component';
-import WmAnchor from '../anchor/anchor.component';
 import { Animatedview } from '@wavemaker/app-rn-runtime/components/basic/animatedview.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 
@@ -76,25 +75,14 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
         <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || DEFAULT_TITLE[props.type || '']}</Text>
         <Text {...this.getTestPropsForLabel('caption')} style={styles.text} importantForAccessibility='no'>{props.caption}</Text>
       </View>
-      {props.showanchor ? (
-        <WmAnchor
-          id={this.getTestId('anchor')}
-          caption={props.anchortext}
-          hyperlink={props.anchorhyperlink}
-          target="_blank"
+      {props.hideclose ? null : (
+        <WmButton
+          id={this.getTestId('close')}
+          iconclass={props.closeiconclass || "wi wi-close"}
           styles={styles.closeBtn}
-          accessibilitylabel={props.anchortext}
-          accessibilityrole='link'></WmAnchor>
-      ) : (
-        props.hideclose ? null : (
-          <WmButton
-            id={this.getTestId('close')}
-            iconclass={props.closeiconclass || "wi wi-close"}
-            styles={styles.closeBtn}
-            onTap={this.close}
-            accessibilitylabel='close'
-            accessibilityrole='button'></WmButton>
-        )
+          onTap={this.close}
+          accessibilitylabel='close'
+          accessibilityrole='button'></WmButton>
       )}
     </Animatedview>);
   }
