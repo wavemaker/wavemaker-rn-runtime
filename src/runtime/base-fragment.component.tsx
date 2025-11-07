@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import {  Text } from 'react-native';
 import { get, filter, isNil } from 'lodash';
 
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
@@ -24,6 +24,7 @@ import WmLottie from '@wavemaker/app-rn-runtime/components/basic/lottie/lottie.c
 import { WmSkeletonStyles } from '@wavemaker/app-rn-runtime/components/basic/skeleton/skeleton.styles';
 import WmLeftPanel from '@wavemaker/app-rn-runtime/components/page/left-panel/left-panel.component';
 import WmLabel from '../components/basic/label/label.component';
+import BasePage from './base-page.component';
 
 export class SkeletonAnimationProps extends BaseProps {
   skeletonanimationresource = "";
@@ -32,7 +33,9 @@ export class SkeletonAnimationProps extends BaseProps {
 
 export class FragmentProps extends SkeletonAnimationProps {}
 
-export interface FragmentState<T extends FragmentProps> extends BaseComponentState<T> {}
+export interface FragmentState<T extends FragmentProps> extends BaseComponentState<T> {
+  
+}
 
 export type FragmentStyles = BaseStyles & {
   skeleton?: WmSkeletonStyles
@@ -47,8 +50,9 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
     public Variables: any = {};
     public theme: Theme = BASE_THEME;
     public appLocale: any = injector.get<AppConfig>('APP_CONFIG')?.appLocale?.messages ? injector.get<AppConfig>('APP_CONFIG').appLocale.messages : {};
-    private startUpVariables: string[] = [];
+    public startUpVariables: string[] = [];
     protected startUpVariablesLoaded = false;
+    protected startUpVariablesError = false;
     private startUpActions: string[] = [];
     private autoUpdateVariables: string[] = [];
     private cleanUpVariablesandActions: BaseVariable<any>[] = [];
@@ -78,6 +82,8 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
                             onClose: () => {}
                           };
     public watcher: Watcher = null as any;
+
+
     constructor(props: P, defaultProps?: P) {
         super(props, null as any, defaultProps);
         this.App = this.appConfig.app;
@@ -99,6 +105,8 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
         this.resourceBaseUrl = this.appConfig.url;
         this.cleanup.push(() => this.onDestroy());
     }
+
+
 
     onContentReady() {
       try {
@@ -343,15 +351,21 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
           this.App.notify(VariableEvents.AFTER_INVOKE, v);
         });
       });
-      this.initVariableSpinner();
       this.cleanUpVariablesandActions.push(...Object.values({...this.fragmentVariables, ...this.fragmentActions} as BaseVariable<any>));
+      return this.invokeStartUpVariablesAndActions();
+    }
+
+    invokeStartUpVariablesAndActions() {
+      this.startUpVariablesError = false;
+      this.initVariableSpinner();
       this.startUpActions.map(a => this.Actions[a] && this.Actions[a].invoke());
       return Promise.all(this.startUpVariables.map(s => this.Variables[s] && this.Variables[s].invoke()))
       .catch((error) => {
         // catch errors and show content
-        console.error(error);
+        console.error(error);   
+        this.startUpVariablesError = true;
       })
-      .then(() => {
+      .then(() => {        
         this.startUpVariablesLoaded = true;
         this.showContent = true;
         this.appConfig.refresh();
