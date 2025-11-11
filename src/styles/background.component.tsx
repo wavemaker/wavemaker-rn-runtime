@@ -86,7 +86,7 @@ export class LinearGradient extends React.Component<LinearGradientProps, LinearG
                 state.locations.push(parseFloat(p[1]) / 100);
                 state.colors.push(s.replace(p[0], ''));
             } else {
-                state.locations.push(null as any);
+                // state.locations.push(null as any);
                 state.colors.push(s);
             }
         });
