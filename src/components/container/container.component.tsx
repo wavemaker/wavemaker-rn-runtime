@@ -79,8 +79,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
 
-    console.log({height, width});
-
     if (height === 'fill') {
       dimensionStyle.flexGrow = 1;
       // dimensionStyle.flexShrink = 1;

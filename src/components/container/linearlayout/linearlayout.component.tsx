@@ -58,7 +58,7 @@ export default class WmLinearlayout extends BaseComponent<WmLinearlayoutProps, W
 
   renderWidget(props: WmLinearlayoutProps) {
 
-    const rootStyles = {...this.getStyles(props), ...this.styles.root}
+    const rootStyles: ViewStyle = { width: '100%', ...this.getStyles(props), ...this.styles.root }
     const styles = this._showSkeleton ? {
       ...rootStyles,
       ...this.styles.skeleton.root
