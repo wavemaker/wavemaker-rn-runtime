@@ -26,30 +26,6 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
     super(props, DEFAULT_CLASS);
   }
 
-  componentDidMount() {
-    super.componentDidMount();
-    this.setNavigationBarColor();
-  }
-
-  componentDidUpdate(prevProps: WmPageProps, prevState: WmPageState) {
-    super.componentDidUpdate(prevProps, prevState)
-    if (prevProps.navigationbarstyle !== this.props.navigationbarstyle) {
-      this.setNavigationBarColor();
-    }
-  }
-
-  setNavigationBarColor() {
-    const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
-    if (Platform.OS !== 'android' || !isEdgeToEdgeApp) return;
-    
-    const isDark = this.props.navigationbarstyle === 'dark';
-    const navbarColor = isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.5)';
-      
-    const buttonStyle = isDark ? 'light' : 'dark';
-
-    NavigationBar.setBackgroundColorAsync(navbarColor);
-    NavigationBar.setButtonStyleAsync(buttonStyle);
-  }
 
   renderWidget(props: WmPageProps) {
 
