@@ -1,6 +1,6 @@
 import React from 'react';
 import {  DimensionValue, Image, LayoutChangeEvent, View } from 'react-native';
-import {Image as EXPOImage} from 'expo-image';
+import {Image as EXPOImage, ImageBackground} from 'expo-image';
 import { isNumber } from 'lodash-es';
 import { Tappable } from '@wavemaker/app-rn-runtime/core/tappable.component';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
@@ -141,6 +141,21 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
     return {} as WmPictureStyles;
   }
 
+  private getContentFit(resizemode: string): 'contain' | 'cover' | 'fill' | 'scale-down' | 'none' {
+    if (!resizemode) return 'cover';
+    const mapping: Record<string, 'contain' | 'cover' | 'fill' | 'scale-down' | 'none'> = {
+      'contain': 'contain',
+      'cover': 'cover',
+      'fill': 'fill',
+      'none': 'none',
+      'scale-down': 'scale-down',
+      'stretch': 'fill',
+      'center': 'none',
+      'repeat': 'none',
+    };
+    return mapping[resizemode?.toLocaleLowerCase()] || 'cover';
+  }
+
   getElementToShow(props: WmPictureProps, imgSrc: any, shapeStyles: WmPictureStyles) {
     let elementToshow, source;
     if (imgSrc && typeof imgSrc === 'object' && typeof imgSrc?.default === 'function') {
@@ -161,18 +176,30 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
       source = imgSrc;
     }
     if (this.state.naturalImageWidth || this.state.props.aspectratio) {
-      elementToshow = (
-        // * INFO: if any issue arises like freezing of application because of 
-        // * rendering large number of images, check the cache policy.
-        <EXPOImage
-          cachePolicy='memory' 
-          {...this.getTestProps('picture')}
-          style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
-          contentFit={props.resizemode}
-          source={source}
-        />
-      );
+
+      if (props.resizemode?.toLowerCase() !== 'repeat') {
+        elementToshow = (
+          // * INFO: if any issue arises like freezing of application because of 
+          // * rendering large number of images, check the cache policy.
+          <EXPOImage
+            cachePolicy='memory' 
+            {...this.getTestProps('picture')}
+            style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
+            contentFit={this.getContentFit(props.resizemode)}
+            source={source}
+          />
+        );
+      }
+      else {
+        elementToshow =  (
+          <ImageBackground
+            source={source}
+            resizeMode="repeat"
+            style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
+          />
+        );   
     }
+  }
     return elementToshow;
   }
 
