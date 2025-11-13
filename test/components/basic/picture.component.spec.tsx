@@ -861,4 +861,138 @@ describe('Picture component', () => {
       expect(tree).toMatchSnapshot();
     });
   });
+
+  // Tests for conditional rendering based on resizemode
+  describe('Image rendering based on resizemode', () => {
+    // Test data for EXPOImage with contentFit
+    const expoImageTestCases = [
+      { resizemode: 'cover', expectedContentFit: 'cover' },
+      { resizemode: 'contain', expectedContentFit: 'contain' },
+      { resizemode: 'stretch', expectedContentFit: 'fill' },
+      { resizemode: 'fill', expectedContentFit: 'fill' },
+      { resizemode: 'scale-down', expectedContentFit: 'scale-down' },
+      { resizemode: 'COVER', expectedContentFit: 'cover', description: 'uppercase' },
+      { resizemode: undefined, expectedContentFit: 'cover', description: 'undefined (default)' },
+    ];
+
+    // Test data for React Native Image with resizeMode
+    const reactNativeImageTestCases = [
+      { resizemode: 'repeat', expectedResizeMode: 'repeat' },
+      { resizemode: 'center', expectedResizeMode: 'center' },
+      { resizemode: 'REPEAT', expectedResizeMode: 'REPEAT', description: 'uppercase' },
+    ];
+
+    describe('contentFit prop for EXPOImage', () => {
+      expoImageTestCases.forEach(({ resizemode, expectedContentFit, description }) => {
+        const testDescription = description 
+          ? `should render EXPOImage with contentFit="${expectedContentFit}" when resizemode is "${resizemode}" (${description})`
+          : `should render EXPOImage with contentFit="${expectedContentFit}" when resizemode is "${resizemode}"`;
+
+        test(testDescription, async () => {
+          const customRef = createRef();
+          const tree = renderComponent({
+            ref: customRef,
+            resizemode,
+          });
+
+          act(() => {
+            customRef.current.setState({
+              naturalImageWidth: 100,
+              naturalImageHeight: 100,
+            });
+          });
+
+          const childElementWithLayout = tree.toJSON()[1].children[0];
+          fireEvent(childElementWithLayout, 'layout', {
+            nativeEvent: {
+              layout: {
+                width: 200,
+                height: 200,
+              },
+            },
+          });
+
+          await waitFor(() => {
+            const imageComponent = tree.getByTestId('wm_picture');
+            expect(imageComponent).toBeTruthy();
+            expect(imageComponent.props.contentFit).toBe(expectedContentFit);
+            expect(imageComponent.props.resizeMode).toBeUndefined();
+            expect(tree).toMatchSnapshot();
+          });
+        });
+      });
+    });
+
+    describe('resizeMode prop for React Native Image', () => {
+      reactNativeImageTestCases.forEach(({ resizemode, expectedResizeMode, description }) => {
+        const testDescription = description
+          ? `should render React Native Image with resizeMode="${expectedResizeMode}" when resizemode is "${resizemode}" (${description})`
+          : `should render React Native Image with resizeMode="${expectedResizeMode}" when resizemode is "${resizemode}"`;
+
+        test(testDescription, async () => {
+          const customRef = createRef();
+          const tree = renderComponent({
+            ref: customRef,
+            resizemode,
+          });
+
+          act(() => {
+            customRef.current.setState({
+              naturalImageWidth: 100,
+              naturalImageHeight: 100,
+            });
+          });
+
+          const childElementWithLayout = tree.toJSON()[1].children[0];
+          fireEvent(childElementWithLayout, 'layout', {
+            nativeEvent: {
+              layout: {
+                width: 200,
+                height: 200,
+              },
+            },
+          });
+
+          await waitFor(() => {
+            const imageComponent = tree.getByTestId('wm_picture');
+            expect(imageComponent).toBeTruthy();
+            expect(imageComponent.props.resizeMode).toBe(expectedResizeMode);
+            expect(imageComponent.props.contentFit).toBeUndefined();
+            expect(tree).toMatchSnapshot();
+          });
+        });
+      });
+    });
+
+    test('should apply correct cache policy for EXPOImage', async () => {
+      const customRef = createRef();
+      const tree = renderComponent({
+        ref: customRef,
+        resizemode: 'cover',
+      });
+
+      act(() => {
+        customRef.current.setState({
+          naturalImageWidth: 100,
+          naturalImageHeight: 100,
+        });
+      });
+
+      const childElementWithLayout = tree.toJSON()[1].children[0];
+      fireEvent(childElementWithLayout, 'layout', {
+        nativeEvent: {
+          layout: {
+            width: 200,
+            height: 200,
+          },
+        },
+      });
+
+      await waitFor(() => {
+        const imageComponent = tree.getByTestId('wm_picture');
+        expect(imageComponent.props.cachePolicy).toBe('memory');
+        expect(tree).toMatchSnapshot();
+      });
+    });
+  });
 });

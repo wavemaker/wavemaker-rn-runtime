@@ -1,6 +1,6 @@
 import React from 'react';
 import {  DimensionValue, Image, LayoutChangeEvent, View } from 'react-native';
-import {Image as EXPOImage, ImageBackground} from 'expo-image';
+import {Image as EXPOImage} from 'expo-image';
 import { isNumber } from 'lodash-es';
 import { Tappable } from '@wavemaker/app-rn-runtime/core/tappable.component';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
@@ -153,7 +153,7 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
       'center': 'none',
       'repeat': 'none',
     };
-    return mapping[resizemode?.toLocaleLowerCase()] || 'cover';
+    return mapping[resizemode?.toLowerCase()] || 'cover';
   }
 
   getElementToShow(props: WmPictureProps, imgSrc: any, shapeStyles: WmPictureStyles) {
@@ -177,7 +177,7 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
     }
     if (this.state.naturalImageWidth || this.state.props.aspectratio) {
 
-      if (props.resizemode?.toLowerCase() !== 'repeat') {
+      if (props.resizemode?.toLowerCase() !== 'repeat' && props.resizemode?.toLowerCase() !== 'center') {
         elementToshow = (
           // * INFO: if any issue arises like freezing of application because of 
           // * rendering large number of images, check the cache policy.
@@ -192,10 +192,11 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
       }
       else {
         elementToshow =  (
-          <ImageBackground
-            source={source}
-            resizeMode="repeat"
+          <Image
+            {...this.getTestProps('picture')}
             style={[this.styles.picture, shapeStyles.picture, (props.fastload || this.state.imageWidth) ? {opacity: 1} : {opacity: 0} ]}
+            resizeMode={props.resizemode}
+            source={source}
           />
         );   
     }
