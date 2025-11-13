@@ -55,29 +55,24 @@ export default class WmToggle extends BaseComponent<WmToggleProps, WmToggleState
     this.updateState({ isSwitchOn: value } as WmToggleState);
     const dataValue = value === true ? this.state.props.checkedvalue : this.state.props.uncheckedvalue;
     
-    // animation properties: scales must be > 0, durations must be >= 0
-    // Invalid values default to sensible defaults
-    const handlesizeon = this.state.props.handlesizeon ?? 1.5;
-    const handlesizeoff = this.state.props.handlesizeoff ?? 1;
-    const handlesizebounce = this.state.props.handlesizebounce ?? 1.6;
-    const bounceduration = this.state.props.bounceduration ?? 300;
-    const slideduration = this.state.props.slideduration ?? 300;
-
-    const finalScale = value ? (handlesizeon > 0 ? handlesizeon : 1.5) : (handlesizeoff > 0 ? handlesizeoff : 1);
+    // Convert to number and use || to fallback for empty string, 0, null, undefined, NaN
+    const handlesizeon = Number(this.state.props.handlesizeon) || 1.5;
+    const handlesizeoff = Number(this.state.props.handlesizeoff) || 1;
+    const handlesizebounce = Number(this.state.props.handlesizebounce) || 1.6;
+    const bounceduration = Number(this.state.props.bounceduration) || 300;
+    const slideduration = Number(this.state.props.slideduration) || 300;
     
-    const bounceScale = handlesizebounce > 0 ? handlesizebounce : 1.6;
-    const bounceDuration = bounceduration >= 0 ? bounceduration : 300;
-    const slideDuration = slideduration >= 0 ? slideduration : 300;
+    const finalScale = value ? handlesizeon : handlesizeoff;
     
     Animated.sequence([
       Animated.timing(this.scaleValue, {
-        toValue: bounceScale,
-        duration: bounceDuration,
+        toValue: handlesizebounce,
+        duration: bounceduration,
         useNativeDriver: true,
       }),
       Animated.timing(this.animationValue, {
         toValue: value ? 1 : 0,
-        duration: slideDuration,
+        duration: slideduration,
         easing: Easing.linear,
         useNativeDriver: true,
       }),

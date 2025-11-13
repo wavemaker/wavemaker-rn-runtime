@@ -15,9 +15,9 @@ export default class WmToggleProps extends BaseProps {
   invokeEvent?: Function;
   skeletonheight?: string = null as any;
   skeletonwidth?: string = null as any;
-  handlesizeon?: number;
-  handlesizeoff?: number;
-  handlesizebounce?: number;
-  bounceduration?: number;
-  slideduration?: number;
+  handlesizeon: number = 1.5;
+  handlesizeoff: number = 1;
+  handlesizebounce: number = 1.6;
+  bounceduration: number = 300;
+  slideduration: number = 300;
 }
