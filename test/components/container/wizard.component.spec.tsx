@@ -989,7 +989,6 @@ describe('Test Wizard component', () => {
     expect(titleWrapperComponents.length).toBeGreaterThan(0);
   });
 
-<<<<<<< HEAD
   test('on-load event should have correct index when pressed next or previous betton', async () => {
     const steps = [
       <WmWizardstep
@@ -1076,7 +1075,6 @@ describe('Test Wizard component', () => {
       expect(invokeEventCallbackMock).toHaveBeenCalledWith('onLoad', [expect.anything(), 3])
     })
   })
-=======
   it('should show titles for all steps when showalltitles is true', async () => {
     const steps = [
       <WmWizardstep {...wizardStepPropsObject} key={0} index={0} title="Step 1" subtitle="First step" name="step1" />,
@@ -1106,5 +1104,4 @@ describe('Test Wizard component', () => {
     expect(screen.queryByText('Step 2')).toBeNull();
     expect(screen.queryByText('Step 3')).toBeNull();
   });
->>>>>>> dbc99240 (WMS-29088: exposed a new prop to show titles for all steps)
 });
