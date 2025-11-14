@@ -490,13 +490,21 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   // panResponder for bottom sheet scroll view
   panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onPanResponderGrant: () => {
@@ -507,9 +515,17 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     },
 
     onPanResponderMove: (_, gestureState) => {
+
       if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared) {
         const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
         this.translateY.value = newTranslateY;
+        // Reset expand flag if dragging down
+        this.isDragHandleExpanding = false;
+      }
+      else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded) {
+        // Only trigger expand once with threshold of -50px upward drag
+        this.isDragHandleExpanding = true;
+        this.expandBottomSheet();
       }
     },
 
