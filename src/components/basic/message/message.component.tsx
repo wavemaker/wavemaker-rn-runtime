@@ -55,6 +55,22 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
     }}, () => this.invokeEventCallback('onClose', [null, this]));
   }
 
+  prismIcons() {
+    const variant = this.props.variant || ''; 
+    switch (true) {
+      case variant.includes('error'):
+        return 'error';
+      case variant.includes('info'):
+        return 'info';
+      case variant.includes('loading'):
+        return 'loading';
+      case variant.includes('warning'):
+        return 'warning';
+      default:
+        return 'success';
+    }
+  }
+
   renderWidget(props: WmMessageProps) {
     const styles = this.theme.mergeStyle(this.theme.getStyle(`${props.type}-${props.variant}-message`), this.styles);
     return (
@@ -68,11 +84,11 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
       {this._background}
       <WmIcon
         id={this.getTestId('icon')}
-        iconclass={props.type && MESSAGE_ICONS[props.type]}
+        iconclass={props.type && MESSAGE_ICONS[this.prismIcons() || props.type]}
         styles={styles.icon}
         accessible={false}></WmIcon>
       <View style={styles.message}>
-        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || DEFAULT_TITLE[props.type || '']}</Text>
+        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || this.prismIcons() || DEFAULT_TITLE[props.type || '']}</Text>
         <Text {...this.getTestPropsForLabel('caption')} style={styles.text} importantForAccessibility='no'>{props.caption}</Text>
       </View>
       {props.hideclose ? null : (
