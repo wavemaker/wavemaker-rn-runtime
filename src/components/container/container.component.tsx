@@ -78,27 +78,46 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const baseStyle = this.styles.root || {};
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
-
-    console.log({height, width});
+    const isRow = this.props?.direction === "row";
 
     if (height === 'fill') {
-      dimensionStyle.flexGrow = 1;
-      // dimensionStyle.flexShrink = 1;
+      if (isRow) {
+        dimensionStyle.alignSelf = 'stretch';        
+      } else {
+        dimensionStyle.flexGrow = 1;                 
+      }
       dimensionStyle.height = undefined;
-    } else if (height === 'hug') {
-      dimensionStyle.flexGrow = 0;
+    } 
+    else if (height === 'hug') {
+      if (isRow) {
+        dimensionStyle.alignSelf = 'flex-start';     
+      } else {
+        dimensionStyle.flexGrow = 0;                 
+      }
       dimensionStyle.height = undefined;
-    } else if (height) {
+    }
+    else if (height) {
       const num = (typeof height === 'string' && height.endsWith('%')) ? height : parseFloat(height);
       dimensionStyle.height = (isNaN(num as number) ? height : num) as DimensionValue;
     }
 
     if (width === 'fill') {
-      dimensionStyle.alignSelf = 'stretch';
+      if (isRow) {
+        dimensionStyle.width = '100%';               
+      } else {
+        dimensionStyle.alignSelf = 'stretch';       
+        dimensionStyle.width = undefined;
+      }
+    } 
+    else if (width === 'hug') {
+      if (isRow) {
+        dimensionStyle.flexGrow = 0;                 
+      } else {
+        dimensionStyle.alignSelf = 'flex-start';     
+      }
       dimensionStyle.width = undefined;
-    } else if (width === 'hug') {
-      dimensionStyle.width = undefined;
-    } else if (width) {
+    }
+    else if (width) {
       const num = (typeof width === 'string' && width.endsWith('%')) ? width : parseFloat(width);
       dimensionStyle.width = (isNaN(num as number) ? width : num) as DimensionValue;
     }
