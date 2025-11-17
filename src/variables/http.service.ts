@@ -5,8 +5,11 @@ import { get, isEmpty } from 'lodash';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 import { isWebPreviewMode } from '@wavemaker/app-rn-runtime/core/utils';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
+import NetworkService from '@wavemaker/app-rn-runtime/core/network.service';
+import EventNotifier from '@wavemaker/app-rn-runtime/core/event-notifier';
 
 export class HttpService implements HttpClientService {
+
 
   send(options: any, variable: any) {
     const serviceInfo = variable.serviceInfo;
@@ -56,7 +59,12 @@ export class HttpService implements HttpClientService {
         .then((result: any) => {
          resolve(result);
         }, (err: any) => {
-          reject(err.response);
+          // Pass the full error object to preserve network error information
+          reject({
+            ...err.response,
+            originalError: err,
+            isNetworkError: !err.response && (err.code === 'NETWORK_ERROR' || err.message === 'Network Error')
+          });
         })
     })
   }

@@ -18,6 +18,34 @@ import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-r
 import { ModalProvider, ModalService, ModalOptions } from '@wavemaker/app-rn-runtime/core/modal.service';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+
+// Web-only: Runs all bottom sheet animations on the JS thread (sets useNativeDriver to false)
+// Prevents errors on web where native driver animations are not supported
+// Web - Animated api is used from animation
+if (Platform.OS === 'web') {
+  try {
+    const RN: any = require('react-native');
+    const RNAnimated: any = RN && RN.Animated;
+    if (RNAnimated && !RNAnimated.__wmPatchedNoNativeDriver) {
+      const wrap = (name: string) => {
+        const original = RNAnimated[name];
+        if (typeof original === 'function') {
+          RNAnimated[name] = (value: any, config: any) => {
+            const patched = { ...(config || {}), useNativeDriver: false };
+            return original(value, patched);
+          };
+        }
+      };
+      wrap('timing');
+      wrap('spring');
+      wrap('decay');
+      RNAnimated.__wmPatchedNoNativeDriver = true;
+    }
+  } catch (_) {
+    // noop
+  }
+}
+
 const { height: SCREEN_HEIGHT } = Dimensions.get('screen');
 export class WmBottomsheetState extends BaseComponentState<WmBottomsheetProps> {
   scrollViewRef = createRef<ScrollView>();
@@ -490,13 +518,21 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   // panResponder for bottom sheet scroll view
   panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onPanResponderGrant: () => {
@@ -507,9 +543,17 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     },
 
     onPanResponderMove: (_, gestureState) => {
+
       if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared) {
         const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
         this.translateY.value = newTranslateY;
+        // Reset expand flag if dragging down
+        this.isDragHandleExpanding = false;
+      }
+      else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded) {
+        // Only trigger expand once with threshold of -50px upward drag
+        this.isDragHandleExpanding = true;
+        this.expandBottomSheet();
       }
     },
 
