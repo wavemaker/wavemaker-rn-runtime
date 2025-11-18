@@ -55,7 +55,7 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
     }}, () => this.invokeEventCallback('onClose', [null, this]));
   }
 
-  prismIcons() {
+  getMessageVariantType() {
     const variant = this.props.variant || ''; 
     switch (true) {
       case variant.includes('error'):
@@ -84,11 +84,11 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
       {this._background}
       <WmIcon
         id={this.getTestId('icon')}
-        iconclass={props.type && MESSAGE_ICONS[this.prismIcons() || props.type]}
+        iconclass={props.type && MESSAGE_ICONS[this.getMessageVariantType() || props.type]}
         styles={styles.icon}
         accessible={false}></WmIcon>
       <View style={styles.message}>
-        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || this.prismIcons() || DEFAULT_TITLE[props.type || '']}</Text>
+        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || DEFAULT_TITLE[this.getMessageVariantType() || props.type || '']}</Text>
         <Text {...this.getTestPropsForLabel('caption')} style={styles.text} importantForAccessibility='no'>{props.caption}</Text>
       </View>
       {props.hideclose ? null : (
