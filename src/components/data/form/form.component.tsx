@@ -16,6 +16,7 @@ import { isDataSetWidget } from '@wavemaker/app-rn-runtime/core/utils';
 import WmFormAction, {
   WmFormActionState
 } from '@wavemaker/app-rn-runtime/components/data/form/form-action/form-action.component';
+import { getHorizontalFillStyle, LayoutConsumer } from '@wavemaker/app-rn-runtime/core/layout.provider';
 
 export class WmFormState extends BaseComponentState<WmFormProps> {
   isValid = false;
@@ -414,24 +415,34 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
       <ToastConsumer>
         {(toastService: ToastService) => {
           this.toaster = toastService;
-          return <View style={this.styles.root} onLayout={(event) => this.handleLayout(event)}>
-            {this._background}
-            {props.iconclass || props.title || props.subheading ? (
-              <View style={this.styles.heading}>
-                <View style={{flex: 1, flexDirection: 'row'}}>
-                  <WmIcon  id={this.getTestId('icon')} styles={this.styles.listIcon} iconclass={props.iconclass}></WmIcon>
-                  <View>
-                    <WmLabel id={this.getTestId('title')} styles={this.styles.title} caption={props.title} accessibilityrole='header'></WmLabel>
-                    <WmLabel id={this.getTestId('description')} styles={this.styles.subheading} caption={props.subheading}></WmLabel>
+          return (
+          <LayoutConsumer>
+            {({ direction }) => { // Get direction context
+              const horizontalFillStyle = getHorizontalFillStyle(direction);
+              
+              return (
+              <View style={[this.styles.root, horizontalFillStyle]} onLayout={(event) => this.handleLayout(event)}>
+                {this._background}
+                {props.iconclass || props.title || props.subheading ? (
+                  <View style={this.styles.heading}>
+                    <View style={{flex: 1, flexDirection: 'row'}}>
+                      <WmIcon  id={this.getTestId('icon')} styles={this.styles.listIcon} iconclass={props.iconclass}></WmIcon>
+                      <View>
+                        <WmLabel id={this.getTestId('title')} styles={this.styles.title} caption={props.title} accessibilityrole='header'></WmLabel>
+                        <WmLabel id={this.getTestId('description')} styles={this.styles.subheading} caption={props.subheading}></WmLabel>
+                      </View>
+                    </View>
                   </View>
-                </View>
+                ) : null}
+                {this.state.showInlineMsg ? <WmMessage type={this.state.type} caption={this.state.message} hideclose={false} onClose={this.onMsgClose.bind(this)}></WmMessage> : null
+                }
+                { props.metadata && this.state.dynamicForm }
+                { props.children}
               </View>
-            ) : null}
-            {this.state.showInlineMsg ? <WmMessage type={this.state.type} caption={this.state.message} hideclose={false} onClose={this.onMsgClose.bind(this)}></WmMessage> : null
-            }
-            { props.metadata && this.state.dynamicForm }
-            { props.children}
-          </View>
+              );
+            }}
+          </LayoutConsumer>
+          );
         }
         }
       </ToastConsumer>

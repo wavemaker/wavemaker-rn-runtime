@@ -14,6 +14,7 @@ import { StickyContainer } from '@wavemaker/app-rn-runtime/core/components/stick
 import { getParentStyles } from '@wavemaker/app-rn-runtime/core/components/sticky-container.styles';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
+import { LayoutProvider } from '@wavemaker/app-rn-runtime/core/layout.provider';
 
 // Alignment matrix for flex properties
 const alignmentMatrixFixed: Record<
@@ -331,26 +332,28 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
                 styles={dimensions} 
                 disableTouchEffect={this.state.props.disabletoucheffect}
               >
-                {props.sticky ? (
-                  this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
-                ) : !props.scrollable ? (
-                  <View style={[{
-                    flexDirection: 'column'}, 
-                    this.getFlexUtilityStyles(), 
-                    dimensions as ViewStyle, 
-                    this.styles.content,
-                    autoLayoutStyle]}>
-                    {this.renderContent(props)}
-                  </View>
-                ) : (
-                  <ScrollView 
-                    style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
-                    onScroll={(event) => this.notify('scroll', [event])}
-                    scrollEventThrottle={48}
-                  >
-                    {this.renderContent(props)}
-                  </ScrollView>
-                )}
+                <LayoutProvider value={{ direction: autoLayoutStyle.flexDirection }}>
+                  {props.sticky ? (
+                    this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
+                  ) : !props.scrollable ? (
+                    <View style={[{
+                      flexDirection: 'column'}, 
+                      this.getFlexUtilityStyles(), 
+                      dimensions as ViewStyle, 
+                      this.styles.content,
+                      autoLayoutStyle]}>
+                      {this.renderContent(props)}
+                    </View>
+                  ) : (
+                    <ScrollView 
+                      style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
+                      onScroll={(event) => this.notify('scroll', [event])}
+                      scrollEventThrottle={48}
+                    >
+                      {this.renderContent(props)}
+                    </ScrollView>
+                  )}
+                </LayoutProvider>
               </Tappable>
             </Animatedview>
           );
