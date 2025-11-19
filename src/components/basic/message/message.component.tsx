@@ -55,21 +55,11 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
     }}, () => this.invokeEventCallback('onClose', [null, this]));
   }
 
-  getMessageVariantType() {
-    const variant = this.props.variant || ''; 
-    switch (true) {
-      case variant.includes('error'):
-        return 'error';
-      case variant.includes('info'):
-        return 'info';
-      case variant.includes('loading'):
-        return 'loading';
-      case variant.includes('warning'):
-        return 'warning';
-      default:
-        return 'success';
-    }
-  }
+getMessageVariantType(): keyof typeof MESSAGE_ICONS {
+  const variant = this.props.variant || '';
+  const validTypes = Object.keys(MESSAGE_ICONS) as Array<keyof typeof MESSAGE_ICONS>;
+  return validTypes.find(type => variant.includes(type)) || 'success';
+}
 
   renderWidget(props: WmMessageProps) {
     const styles = this.theme.mergeStyle(this.theme.getStyle(`${props.type}-${props.variant}-message`), this.styles);
