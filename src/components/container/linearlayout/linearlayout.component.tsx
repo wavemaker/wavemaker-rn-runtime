@@ -28,6 +28,7 @@ export default class WmLinearlayout extends BaseComponent<WmLinearlayoutProps, W
     const direction = props.direction;
     s.display = 'flex';
     s.flexDirection = direction;
+    s.width = '100%';
     const isHorizontal = direction.startsWith('row');
     if (isHorizontal) {
       s.justifyContent = ALIGNMENT_MAP[props.horizontalalign];
