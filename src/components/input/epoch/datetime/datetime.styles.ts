@@ -49,8 +49,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         },
         container: {
             flexDirection: 'row',
-            alignItems: 'center',
-            gap:10
+            alignItems: 'center'
         },
         text: {
             fontSize: 16,
