@@ -55,18 +55,12 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
     }}, () => this.invokeEventCallback('onClose', [null, this]));
   }
 
-getMessageVariantType(): keyof typeof MESSAGE_ICONS {
-  const variant = this.props.variant || '';
-  const validTypes = Object.keys(MESSAGE_ICONS) as Array<keyof typeof MESSAGE_ICONS>;
-  return validTypes.find(type => variant.includes(type)) || 'success';
-}
-
   renderWidget(props: WmMessageProps) {
     const styles = this.theme.mergeStyle(this.theme.getStyle(`${props.type}-${props.variant}-message`), this.styles);
     return (
-    <Animatedview 
-      entryanimation={props.animation} 
-      delay={props.animationdelay} 
+    <Animatedview
+      entryanimation={props.animation}
+      delay={props.animationdelay}
       style={styles.root}
       onLayout={(event: LayoutChangeEvent) => this.handleLayout(event)}
       accessibilityProps={{...getAccessibilityProps(AccessibilityWidgetType.MESSAGE, props)}}
@@ -74,11 +68,11 @@ getMessageVariantType(): keyof typeof MESSAGE_ICONS {
       {this._background}
       <WmIcon
         id={this.getTestId('icon')}
-        iconclass={props.type && MESSAGE_ICONS[this.getMessageVariantType() || props.type]}
+        iconclass={props.type && MESSAGE_ICONS[props.type]}
         styles={styles.icon}
         accessible={false}></WmIcon>
       <View style={styles.message}>
-        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || DEFAULT_TITLE[this.getMessageVariantType() || props.type || '']}</Text>
+        <Text {...this.getTestPropsForLabel('title')} style={styles.title} importantForAccessibility='no'>{props.title || DEFAULT_TITLE[props.type || '']}</Text>
         <Text {...this.getTestPropsForLabel('caption')} style={styles.text} importantForAccessibility='no'>{props.caption}</Text>
       </View>
       {props.hideclose ? null : (
