@@ -13,7 +13,6 @@ import WmContainer from '@wavemaker/app-rn-runtime/components/container/containe
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { ScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
 import WmIcon from '@wavemaker/app-rn-runtime/components/basic/icon/icon.component';
-import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
 
 
 export class WmPopoverState extends BaseComponentState<WmPopoverProps> {
@@ -34,9 +33,6 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
 
   view: View = null as any;
   dragY = new Animated.Value(0);
-  insets: EdgeInsets | null = {
-    top: 0, bottom: 0, left: 0, right: 0
-  };
 
   constructor(props: WmPopoverProps) {
     super(props, DEFAULT_CLASS, new WmPopoverProps(), new WmPopoverState());
@@ -93,7 +89,7 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
             ? (position.right = x + width - popoverwidth)
             : (position.left = x + width - popoverwidth);
         }
-        const yOffset = Platform.OS == 'ios' ? (this?.insets?.top || 0) : 0;
+        const yOffset = Platform.OS == 'ios' ? (this.insets?.top || 0) : 0;
         position.top = y + height - yOffset;
         this.updateState({position: position} as WmPopoverState, callback);
       });
@@ -183,43 +179,36 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
       }
     }
     return (
-      <SafeAreaInsetsContext.Consumer>
-      {(insets = {top: 0, bottom: 0, left: 0, right: 0})=>{
-        this.insets = insets;
-        return (
-        <View style={styles.root} onLayout={(e: LayoutChangeEvent)=>this.handleLayout(e)} ref={ref => {this.view = ref as View}} {...getAccessibilityProps(AccessibilityWidgetType.POVOVER, props)}>
-          {this._background}
-          <WmAnchor
-            id={this.getTestId('trigger')}
-            animation={props.animation}
-            caption={props.caption}
-            badgevalue={props.badgevalue}
-            iconclass={props.iconclass}
-            iconposition={props.iconposition}
-            iconheight={props.iconheight}
-            iconwidth={props.iconwidth}
-            iconmargin={props.iconmargin}
-            iconurl={props.iconurl}
-            styles={styles.link}
-            onTap={this.showPopover}
-            accessible={false}/>
-          {this.state.isOpened ? (
-            <ModalConsumer>
-              {(modalService: ModalService) => {
-                modalService.showModal(this.prepareModalOptions(props.type === 'action-sheet' ?  (
-                  <Animated.View style= {[styles.popover,{ height: this.dragY }]} {...this.panResponder.panHandlers}>
-                    <GestureHandlerRootView>
-                  {this.renderPopoverContent(props, styles, dimensions)}
-                  </GestureHandlerRootView>
-                    </Animated.View>
-                ): (this.renderPopoverContent(props, styles, dimensions)), styles, modalService));
-                return null;
-              }}
-            </ModalConsumer>) : null}
-        </View>
-        )
-      }}
-      </SafeAreaInsetsContext.Consumer>
+      <View style={styles.root} onLayout={(e: LayoutChangeEvent)=>this.handleLayout(e)} ref={ref => {this.view = ref as View}} {...getAccessibilityProps(AccessibilityWidgetType.POVOVER, props)}>
+        {this._background}
+        <WmAnchor
+          id={this.getTestId('trigger')}
+          animation={props.animation}
+          caption={props.caption}
+          badgevalue={props.badgevalue}
+          iconclass={props.iconclass}
+          iconposition={props.iconposition}
+          iconheight={props.iconheight}
+          iconwidth={props.iconwidth}
+          iconmargin={props.iconmargin}
+          iconurl={props.iconurl}
+          styles={styles.link}
+          onTap={this.showPopover}
+          accessible={false}/>
+        {this.state.isOpened ? (
+          <ModalConsumer>
+            {(modalService: ModalService) => {
+              modalService.showModal(this.prepareModalOptions(props.type === 'action-sheet' ?  (
+                <Animated.View style= {[styles.popover,{ height: this.dragY }]} {...this.panResponder.panHandlers}>
+                  <GestureHandlerRootView>
+                {this.renderPopoverContent(props, styles, dimensions)}
+                </GestureHandlerRootView>
+                  </Animated.View>
+              ): (this.renderPopoverContent(props, styles, dimensions)), styles, modalService));
+              return null;
+            }}
+          </ModalConsumer>) : null}
+      </View>
     );
   }
 }

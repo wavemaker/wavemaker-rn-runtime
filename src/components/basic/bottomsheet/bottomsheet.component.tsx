@@ -16,7 +16,6 @@ import { DEFAULT_CLASS, WmBottomsheetStyles } from './bottomsheet.styles';
 import { createSkeleton } from '../skeleton/skeleton.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { ModalProvider, ModalService, ModalOptions } from '@wavemaker/app-rn-runtime/core/modal.service';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 
 // Web-only: Runs all bottom sheet animations on the JS thread (sets useNativeDriver to false)
@@ -133,7 +132,6 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   private keyboardDidShowListener!: EmitterSubscription;
   private keyboardDidHideListener!: EmitterSubscription;
   private backHandlerSubscription: NativeEventSubscription | null = null;
-  private topInset: number = 0;
   private iosKeyboardHeight: number = 0;
   private isIosKeyboardHeightSet: boolean = false;
   private sheetModalService: ModalService;
@@ -391,7 +389,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     const availableHeight = SCREEN_HEIGHT - (Platform.OS == 'ios' ? this.iosKeyboardHeight : keyboardHeight);
     // Calculate adjusted sheet height to fit within available space
     // Leave some buffer space for the drag handle and safe area
-    const bufferSpace = (Platform.OS === 'ios' ? this.topInset : this.statusBarHeight) + 20;
+    const bufferSpace = (Platform.OS === 'ios' ? (this.insets?.top || 0) : this.statusBarHeight) + 20;
     const adjustedHeight = availableHeight - bufferSpace;
 
     if (this.sheetHeight && Platform.OS == 'android' && this.props.modal) {
@@ -723,89 +721,75 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     }
 
     return (
-      <SafeAreaInsetsContext.Consumer>
-        {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-          // Store topInset for later use (avoid mutation during render)
-          const topInset = insets?.top || 0;
-          // Update the instance variable outside of render cycle
-          if (this.topInset !== topInset) {
-            requestAnimationFrame(() => {
-              this.topInset = topInset;
-            });
-          }
-          return (
-            <View style={this.styles.root} {...this.getTestProps('keyboardview')}>
-              {this._background}
+      <View style={this.styles.root} {...this.getTestProps('keyboardview')}>
+        {this._background}
 
-              <AnimatedBottomsheetContent
-                translateY={this.translateY}
-                backdropOpacity={this.backdropOpacity}
-                sheetHeight={this.sheetHeight}
-                lastGestureDy={this.lastGestureDyShared}
-                styles={this.styles}
-                props={props}
-                panHandlers={this.panResponder.panHandlers}
-                dragHandlePanHandlers={this.dragHandlePanResponder.panHandlers}
-                onBackdropPress={this.handleBackdropPress}
-                onDragHandlePress={this.handleDragHandlePress}
-                getTestProps={this.getTestProps.bind(this)}
-                enabledragsettle={props.enabledragsettle}
-              >
-                {(contentStyle: any) => (
-                  <ScrollView
-                    ref={this.state.scrollViewRef}
-                    style={this.styles.sheetContentContainer}
-                    contentContainerStyle={[this.styles.sheetScrollContent]}
-                    alwaysBounceVertical={false}
-                    alwaysBounceHorizontal={false}
-                    bounces={false}
-                    showsVerticalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    onScroll={this.handleScroll}
-                    nestedScrollEnabled={true}
-                    scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
-                    {...this.getTestProps('scorllview')}
-                  >
-                    {props.enablemodalsupport ? (
-                      <ModalProvider value={this.sheetModalService}>
-                        <Animated.View style={contentStyle}>
-                          {props.children}
-                        </Animated.View>
-                      </ModalProvider>
-                    ) : (
-                      <Animated.View style={contentStyle}>
-                        {props.children}
-                      </Animated.View>
-                    )}
-                  </ScrollView>
-                )}
-              </AnimatedBottomsheetContent>
+        <AnimatedBottomsheetContent
+          translateY={this.translateY}
+          backdropOpacity={this.backdropOpacity}
+          sheetHeight={this.sheetHeight}
+          lastGestureDy={this.lastGestureDyShared}
+          styles={this.styles}
+          props={props}
+          panHandlers={this.panResponder.panHandlers}
+          dragHandlePanHandlers={this.dragHandlePanResponder.panHandlers}
+          onBackdropPress={this.handleBackdropPress}
+          onDragHandlePress={this.handleDragHandlePress}
+          getTestProps={this.getTestProps.bind(this)}
+          enabledragsettle={props.enabledragsettle}
+        >
+          {(contentStyle: any) => (
+            <ScrollView
+              ref={this.state.scrollViewRef}
+              style={this.styles.sheetContentContainer}
+              contentContainerStyle={[this.styles.sheetScrollContent]}
+              alwaysBounceVertical={false}
+              alwaysBounceHorizontal={false}
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onScroll={this.handleScroll}
+              nestedScrollEnabled={true}
+              scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
+              {...this.getTestProps('scorllview')}
+            >
+              {props.enablemodalsupport ? (
+                <ModalProvider value={this.sheetModalService}>
+                  <Animated.View style={contentStyle}>
+                    {props.children}
+                  </Animated.View>
+                </ModalProvider>
+              ) : (
+                <Animated.View style={contentStyle}>
+                  {props.children}
+                </Animated.View>
+              )}
+            </ScrollView>
+          )}
+        </AnimatedBottomsheetContent>
 
-              {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
-                <View
-                  key={(o.name || '') + i}
-                  onStartShouldSetResponder={() => true}
-                  onResponderEnd={() => o.isModal && this.sheetModalService.hideModal(o)}
-                  style={[
-                    this.styles.modalOverlay,
-                    (o as any).centered ? this.styles.centeredOverlay : null,
-                    { zIndex: (o as any).elevationIndex || 9999, elevation: (o as any).elevationIndex || 9999 },
-                    (o.modalStyle || {})
-                  ]}
-                >
-                  <View
-                    style={[(o.contentStyle || {})]}
-                    onStartShouldSetResponder={() => true}
-                    onResponderEnd={(e) => e.stopPropagation()}
-                  >
-                    {o.content}
-                  </View>
-                </View>
-              ))}
+        {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
+          <View
+            key={(o.name || '') + i}
+            onStartShouldSetResponder={() => true}
+            onResponderEnd={() => o.isModal && this.sheetModalService.hideModal(o)}
+            style={[
+              this.styles.modalOverlay,
+              (o as any).centered ? this.styles.centeredOverlay : null,
+              { zIndex: (o as any).elevationIndex || 9999, elevation: (o as any).elevationIndex || 9999 },
+              (o.modalStyle || {})
+            ]}
+          >
+            <View
+              style={[(o.contentStyle || {})]}
+              onStartShouldSetResponder={() => true}
+              onResponderEnd={(e) => e.stopPropagation()}
+            >
+              {o.content}
             </View>
-          );
-        }}
-      </SafeAreaInsetsContext.Consumer>
+          </View>
+        ))}
+      </View>
     );
   };
 

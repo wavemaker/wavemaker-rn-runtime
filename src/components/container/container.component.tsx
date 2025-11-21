@@ -9,7 +9,6 @@ import { createSkeleton } from '../basic/skeleton/skeleton.component';
 import { WmSkeletonStyles } from '../basic/skeleton/skeleton.styles';
 import { ScrollView } from 'react-native-gesture-handler';
 import { StickyWrapperContextType, StickyWrapperContext } from '@wavemaker/app-rn-runtime/core/sticky-wrapper';
-import { EdgeInsets, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { StickyContainer } from '@wavemaker/app-rn-runtime/core/components/sticky-container.component';
 import { getParentStyles } from '@wavemaker/app-rn-runtime/core/components/sticky-container.styles';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
@@ -50,9 +49,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
   private containerRef: React.RefObject<View | null>;
   private stickyContainerOpacity: Animated.Value;
   private appConfig = injector.get<AppConfig>('APP_CONFIG');
-  insets: EdgeInsets | null = {
-    top: 0, bottom: 0, left: 0, right: 0
-  };
 
   constructor(props: WmContainerProps) {
     super(props, DEFAULT_CLASS, new WmContainerProps(), new WmContainerState());
@@ -312,50 +308,43 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       this.isSticky = true;
     }
     return (
-      <SafeAreaInsetsContext.Consumer>
-        {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-          this.insets = insets;
-          return (
-            <Animatedview 
-              entryanimation={props.animation} 
-              delay={props.animationdelay} 
-              style={rootStyle}
-              onLayout={(event: LayoutChangeEvent, ref: React.RefObject<View>) => {
-                this.handleLayout(event, ref);
-              }}
-            >
-              {this.getBackground()}
-              <Tappable 
-                {...this.getTestPropsForAction()} 
-                target={this} 
-                styles={dimensions} 
-                disableTouchEffect={this.state.props.disabletoucheffect}
-              >
-                {props.sticky ? (
-                  this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
-                ) : !props.scrollable ? (
-                  <View style={[{
-                    flexDirection: 'column'}, 
-                    this.getFlexUtilityStyles(), 
-                    dimensions as ViewStyle, 
-                    this.styles.content,
-                    autoLayoutStyle]}>
-                    {this.renderContent(props)}
-                  </View>
-                ) : (
-                  <ScrollView 
-                    style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
-                    onScroll={(event) => this.notify('scroll', [event])}
-                    scrollEventThrottle={48}
-                  >
-                    {this.renderContent(props)}
-                  </ScrollView>
-                )}
-              </Tappable>
-            </Animatedview>
-          );
+      <Animatedview 
+        entryanimation={props.animation} 
+        delay={props.animationdelay} 
+        style={rootStyle}
+        onLayout={(event: LayoutChangeEvent, ref: React.RefObject<View>) => {
+          this.handleLayout(event, ref);
         }}
-      </SafeAreaInsetsContext.Consumer>
+      >
+        {this.getBackground()}
+        <Tappable 
+          {...this.getTestPropsForAction()} 
+          target={this} 
+          styles={dimensions} 
+          disableTouchEffect={this.state.props.disabletoucheffect}
+        >
+          {props.sticky ? (
+            this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
+          ) : !props.scrollable ? (
+            <View style={[{
+              flexDirection: 'column'}, 
+              this.getFlexUtilityStyles(), 
+              dimensions as ViewStyle, 
+              this.styles.content,
+              autoLayoutStyle]}>
+              {this.renderContent(props)}
+            </View>
+          ) : (
+            <ScrollView 
+              style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
+              onScroll={(event) => this.notify('scroll', [event])}
+              scrollEventThrottle={48}
+            >
+              {this.renderContent(props)}
+            </ScrollView>
+          )}
+        </Tappable>
+      </Animatedview>
     );
   }
 }

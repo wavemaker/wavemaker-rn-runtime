@@ -4,7 +4,6 @@ import { PanResponder, ScrollView, View, NativeSyntheticEvent,  NativeScrollEven
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import WmPageProps from './page.props';
 import { DEFAULT_CLASS, WmPageStyles } from './page.styles';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { StickyViewComponents } from '@wavemaker/app-rn-runtime/core/sticky-view.component';
 import { FixedViewContainer } from '@wavemaker/app-rn-runtime/core/fixed-view.component';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
@@ -58,20 +57,14 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
       <StickyViewComponents hasAppnavbar={props.hasappnavbar} onscroll={props.onscroll} notifier={this.notifier}>
         <FixedViewContainer>
         {isEdgeToEdgeApp && Platform.OS ==="android" ? <StatusBar barStyle={props.statusbarstyle}/> : null}
-          <SafeAreaInsetsContext.Consumer>
-            {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-              return (
-                <View 
-                  {...this.getTestProps()}
-                  style={[{paddingTop : !props?.hasappnavbar && isEdgeToEdgeApp ? insets?.top : 0 },this.styles.root]} 
-                  {...this.panResponder.panHandlers}
-                > 
-                  {this._background}
-                  {props.children}
-                </View> 
-              )
-            }}
-          </SafeAreaInsetsContext.Consumer>
+          <View 
+            {...this.getTestProps()}
+            style={[{paddingTop : !props?.hasappnavbar && isEdgeToEdgeApp ? (this.insets?.top || 0) : 0 },this.styles.root]} 
+            {...this.panResponder.panHandlers}
+          > 
+            {this._background}
+            {props.children}
+          </View>
         </FixedViewContainer>
       </StickyViewComponents>
     ); 

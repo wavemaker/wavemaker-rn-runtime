@@ -7,7 +7,6 @@ import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/cor
 import WmPageContentProps from './page-content.props';
 import { DEFAULT_CLASS, WmPageContentStyles } from './page-content.styles';
 import WmLottie from '@wavemaker/app-rn-runtime/components/basic/lottie/lottie.component';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { StickyWrapperContextType, StickyWrapperContext } from '@wavemaker/app-rn-runtime/core/sticky-wrapper';
 import { isNumber } from 'lodash-es';
@@ -116,6 +115,14 @@ export default class WmPageContent extends BaseComponent<WmPageContentProps, WmP
       borderBottomLeftRadius: this.styles.root.borderBottomLeftRadius,
       borderBottomRightRadius: this.styles.root.borderBottomRightRadius,
     };
+    const keyboardOffset = props.consumenotch ? (this.insets?.bottom || 0) : 0;
+    const verticalOffset = Platform.OS === 'ios' ? keyboardOffset + props.keyboardverticaloffset : keyboardOffset;
+    const paddingTop = this.styles?.root?.paddingTop || this.styles?.root?.padding;
+    const paddingBottom = this.styles?.root?.paddingBottom || this.styles?.root?.padding;
+    const paddingTopVal = isNumber(paddingTop) ? paddingTop : 0;
+    const paddingBottomVal = isNumber(paddingBottom) ? paddingBottom : 0;
+    const navHeightVal = (this.props.onscroll == 'topnav' || this.props.onscroll == 'topnav-bottomnav') ? this.state.navHeightForRender : 0;
+    const bottomTabHeightVal = this.props.onscroll == 'topnav-bottomnav' ? this.state.bottomTabHeightForRender : 0;
     return (props.scrollable || isWebPreviewMode()) ? (
       <View style={{height: '100%', width: '100%',
          ...borderRadiusStyles,
@@ -123,70 +130,49 @@ export default class WmPageContent extends BaseComponent<WmPageContentProps, WmP
       
        }}>
         {this._background}
-        <SafeAreaInsetsContext.Consumer>
-          {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-            const keyboardOffset = props.consumenotch ? (insets?.bottom || 0) : 0;
-            const verticalOffset = Platform.OS === 'ios' ? keyboardOffset + props.keyboardverticaloffset : keyboardOffset;
-            const paddingTop = this.styles?.root?.paddingTop || this.styles?.root?.padding;
-            const paddingBottom = this.styles?.root?.paddingBottom || this.styles?.root?.padding;
-            const paddingTopVal = isNumber(paddingTop) ? paddingTop : 0;
-            const paddingBottomVal = isNumber(paddingBottom) ? paddingBottom : 0;
-            const navHeightVal = (this.props.onscroll == 'topnav' || this.props.onscroll == 'topnav-bottomnav') ? this.state.navHeightForRender : 0;
-            const bottomTabHeightVal = this.props.onscroll == 'topnav-bottomnav' ? this.state.bottomTabHeightForRender : 0;
-            return (
-              <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={verticalOffset}
-                style={{ flex: 1 }}>
-                  <Animated.ScrollView
-                    keyboardShouldPersistTaps={props.keyboardpersisttaps}
-                    testID={this.getTestId("page_content_scrollview")}
-                    ref={this.scrollRef}
-                    contentContainerStyle={[
-                      this.styles.root, {backgroundColor: 'transparent', 
-                        paddingTop: navHeightVal + paddingTopVal, 
-                        paddingBottom: bottomTabHeightVal + paddingBottomVal
-                      }
-                    ]}
-                    onLayout={this.handleScrollViewLayout}
-                    showsVerticalScrollIndicator={showScrollbar}
-                    onScroll={this.context && (this.context as StickyWrapperContextType).onScroll ? 
-                      (this.context as StickyWrapperContextType).onScroll 
-                      : ()=>{}
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              keyboardVerticalOffset={verticalOffset}
+              style={{ flex: 1 }}>
+                <Animated.ScrollView
+                  keyboardShouldPersistTaps={props.keyboardpersisttaps}
+                  testID={this.getTestId("page_content_scrollview")}
+                  ref={this.scrollRef}
+                  contentContainerStyle={[
+                    this.styles.root, {backgroundColor: 'transparent', 
+                      paddingTop: navHeightVal + paddingTopVal, 
+                      paddingBottom: bottomTabHeightVal + paddingBottomVal
                     }
-                    alwaysBounceVertical={false}
-                    alwaysBounceHorizontal={false}
-                    bounces={false}
-                    overScrollMode="never"
-                    removeClippedSubviews={Platform.OS == 'android'}
-                    onScrollEndDrag={this.handleOnScrollEndDrag}
-                  >
-                    {props.children}
-                  </Animated.ScrollView>
-              </KeyboardAvoidingView>
-            )
-          }}
-        </SafeAreaInsetsContext.Consumer>
+                  ]}
+                  onLayout={this.handleScrollViewLayout}
+                  showsVerticalScrollIndicator={showScrollbar}
+                  onScroll={this.context && (this.context as StickyWrapperContextType).onScroll ? 
+                    (this.context as StickyWrapperContextType).onScroll 
+                    : ()=>{}
+                  }
+                  alwaysBounceVertical={false}
+                  alwaysBounceHorizontal={false}
+                  bounces={false}
+                  overScrollMode="never"
+                  removeClippedSubviews={Platform.OS == 'android'}
+                  onScrollEndDrag={this.handleOnScrollEndDrag}
+                >
+                  {props.children}
+                </Animated.ScrollView>
+            </KeyboardAvoidingView>
       </View>      
     ) : (
       <View style={[this.styles.root,
           {backgroundColor: this._showSkeleton ?
             this.styles.skeleton.root.backgroundColor : 
             this.styles.root.backgroundColor}]}>
-        <SafeAreaInsetsContext.Consumer>
-          {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-            const keyboardOffset = props.consumenotch ? (insets?.bottom || 0) : 0;
-            const verticalOffset = Platform.OS === 'ios' ? keyboardOffset + props.keyboardverticaloffset : keyboardOffset;
-            return (
-              <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={verticalOffset}
-                style={{ flex: 1 }}>
-                {this._background}
-                {props.children}
-              </KeyboardAvoidingView>
-            )}}
-        </SafeAreaInsetsContext.Consumer>
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              keyboardVerticalOffset={verticalOffset}
+              style={{ flex: 1 }}>
+              {this._background}
+              {props.children}
+            </KeyboardAvoidingView>
       </View>
     );
   }

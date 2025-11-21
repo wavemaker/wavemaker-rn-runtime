@@ -5,7 +5,6 @@ import WmLeftPanelProps from './left-panel.props';
 import { DEFAULT_CLASS, WmLeftPanelStyles } from './left-panel.styles';
 import { ScrollView } from 'react-native-gesture-handler';
 import { FixedViewContainer } from '@wavemaker/app-rn-runtime/core/fixed-view.component';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 
@@ -28,7 +27,7 @@ export default class WmLeftPanel extends BaseComponent<WmLeftPanelProps, WmLeftP
     if (props.renderPartial) {
       if (!this.state.isPartialLoaded) {
         setTimeout(() => {
-          this.updateState({
+          this.setState({
             isPartialLoaded: true
           } as WmLeftPanelState);
         });
@@ -39,22 +38,17 @@ export default class WmLeftPanel extends BaseComponent<WmLeftPanelProps, WmLeftP
   }
 
   renderWidget(props: WmLeftPanelProps) {
+    const paddingTopVal = this.styles.root.paddingTop || this.styles.root.padding;
+    const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
+    const stylesWithFs = isEdgeToEdgeApp ? {paddingTop: (paddingTopVal || 0) as number + (this.insets?.top || 0) as number} : {}
     return (
-      <SafeAreaInsetsContext.Consumer>{(insets = { top: 0, bottom: 0, left: 0, right: 0 })=>{
-        const paddingTopVal = this.styles.root.paddingTop || this.styles.root.padding;
-        const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
-        const stylesWithFs = isEdgeToEdgeApp ? {paddingTop: (paddingTopVal || 0) as number + (insets?.top || 0) as number} : {}
-       return (
-          <ScrollView 
-            onScroll={(event) => {this.notify('scroll', [event])}}
-            scrollEventThrottle={48}
-            contentContainerStyle={[this.styles.root, {width: "100%", maxWidth: "100%"},stylesWithFs]}>
-            {this._background}
-            {this.renderContent(props)}
-          </ScrollView>
-      )
-      }}
-      </SafeAreaInsetsContext.Consumer>
+      <ScrollView 
+        onScroll={(event) => {this.notify('scroll', [event])}}
+        scrollEventThrottle={48}
+        contentContainerStyle={[this.styles.root, {width: "100%", maxWidth: "100%"},stylesWithFs]}>
+        {this._background}
+        {this.renderContent(props)}
+      </ScrollView>
     );
   }
 }

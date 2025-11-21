@@ -10,7 +10,6 @@ import WmPicture from '@wavemaker/app-rn-runtime/components/basic/picture/pictur
 import WmAppNavbarProps from './appnavbar.props';
 import { DEFAULT_CLASS, WmAppNavbarStyles } from './appnavbar.styles';
 
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 import { StickyWrapperContext, StickyWrapperContextType } from '@wavemaker/app-rn-runtime/core/sticky-wrapper';
@@ -45,62 +44,57 @@ export default class WmAppNavbar extends BaseComponent<WmAppNavbarProps, WmAppNa
     const badge = props.badgevalue != undefined ? (<Badge style={this.styles.badge} {...this.getTestProps('badge')}>{props.badgevalue}</Badge>): null;
 
     let navHeightValue;
+    const paddingTopVal = this.styles.root.paddingTop || this.styles.root.padding;
+    const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
+    const stylesWithFs = isEdgeToEdgeApp ?  {height: this.styles.root.height as number + (this.insets?.top || 0) as number, 
+      paddingTop: (paddingTopVal || 0) as number + (this.insets?.top || 0) as number} : {}
     return (
-      <SafeAreaInsetsContext.Consumer>
-        {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-          const paddingTopVal = this.styles.root.paddingTop || this.styles.root.padding;
-          const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
-          const stylesWithFs = isEdgeToEdgeApp ?  {height: this.styles.root.height as number + (insets?.top || 0) as number, 
-          paddingTop: (paddingTopVal || 0) as number + (insets?.top || 0) as number} : {}
-          return (
-          <View style={[this.styles.root, stylesWithFs]} ref={ref => {this.baseView = ref as View}} onLayout={(event) => {
-            if((this.context) && (this.context as StickyWrapperContextType).navHeight) {
-              if((isEdgeToEdgeApp && insets?.top) || !isEdgeToEdgeApp || isWebPreviewMode()){
-                navHeightValue = event.nativeEvent.layout.height || 0;
-                (this.context as StickyWrapperContextType).navHeight.value = navHeightValue;
-                this.notify('updateNavHeight', [navHeightValue], true);
-              }
-            }
-            this.handleLayout(event);
-          }}>
-            {this._background}
-            <View style={this.styles.leftSection}>
-            {props.showDrawerButton && (<WmIcon
-              id={this.getTestId('leftnavbtn')}
-              hint={'menu'}
-              styles={this.theme.mergeStyle({}, this.styles.action, this.styles.leftnavIcon)}
-              iconclass={props.leftnavpaneliconclass}
-              onTap={this.onDrawerBtnPress}
-              />)}
-            {props.backbutton && (<WmIcon
-              id={this.getTestId('backbtn')}
-              hint={'back'}
-              styles={this.theme.mergeStyle({}, this.styles.action, this.styles.backIcon)}
-              iconclass={props.backbuttoniconclass}
-              caption={props.backbuttonlabel}
-              onTap={this.onBackBtnPress}/>)}
-            </View>
-            <View style={this.styles.middleSection}>
-              {props.imgsrc && (
-              <WmPicture
-                id={this.getTestId('picture')}
-                styles={this.styles.image}
-                picturesource={props.imgsrc} />)}
-              <Text style={this.styles.content} {...this.getTestPropsForLabel('title')} accessibilityRole='header'>{props.title}</Text>
-              {badge}
-            </View>
-            <View style={this.styles.rightSection}>
-              {props.searchbutton && (<WmIcon
-                id={this.getTestId('searchbtn')}
-                styles={this.theme.mergeStyle({}, this.styles.action, this.styles.leftnavIcon)}
-                iconclass={props.searchbuttoniconclass}
-                onTap={this.onSearchBtnPress}
-                />)}
-              {props.children}
-            </View>
-          </View>
-          )}}
-      </SafeAreaInsetsContext.Consumer>
+      <View style={[this.styles.root, stylesWithFs]} ref={ref => {this.baseView = ref as View}} onLayout={(event) => {
+        if((this.context) && (this.context as StickyWrapperContextType).navHeight) {
+          if((isEdgeToEdgeApp && this.insets?.top) || !isEdgeToEdgeApp || isWebPreviewMode()){
+            navHeightValue = event.nativeEvent.layout.height || 0;
+            (this.context as StickyWrapperContextType).navHeight.value = navHeightValue;
+            this.notify('updateNavHeight', [navHeightValue], true);
+          }
+        }
+        this.handleLayout(event);
+      }}>
+        {this._background}
+        <View style={this.styles.leftSection}>
+        {props.showDrawerButton && (<WmIcon
+          id={this.getTestId('leftnavbtn')}
+          hint={'menu'}
+          styles={this.theme.mergeStyle({}, this.styles.action, this.styles.leftnavIcon)}
+          iconclass={props.leftnavpaneliconclass}
+          onTap={this.onDrawerBtnPress}
+          />)}
+        {props.backbutton && (<WmIcon
+          id={this.getTestId('backbtn')}
+          hint={'back'}
+          styles={this.theme.mergeStyle({}, this.styles.action, this.styles.backIcon)}
+          iconclass={props.backbuttoniconclass}
+          caption={props.backbuttonlabel}
+          onTap={this.onBackBtnPress}/>)}
+        </View>
+        <View style={this.styles.middleSection}>
+          {props.imgsrc && (
+          <WmPicture
+            id={this.getTestId('picture')}
+            styles={this.styles.image}
+            picturesource={props.imgsrc} />)}
+          <Text style={this.styles.content} {...this.getTestPropsForLabel('title')} accessibilityRole='header'>{props.title}</Text>
+          {badge}
+        </View>
+        <View style={this.styles.rightSection}>
+          {props.searchbutton && (<WmIcon
+            id={this.getTestId('searchbtn')}
+            styles={this.theme.mergeStyle({}, this.styles.action, this.styles.leftnavIcon)}
+            iconclass={props.searchbuttoniconclass}
+            onTap={this.onSearchBtnPress}
+            />)}
+          {props.children}
+        </View>
+      </View>
     )
   }
 

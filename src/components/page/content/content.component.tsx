@@ -1,7 +1,6 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import WmContentProps from './content.props';
 import { DEFAULT_CLASS, WmContentStyles } from './content.styles';

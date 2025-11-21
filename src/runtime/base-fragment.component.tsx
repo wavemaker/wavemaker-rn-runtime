@@ -5,6 +5,8 @@ import { get, filter, isNil } from 'lodash';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 import { Formatter } from '@wavemaker/app-rn-runtime/core/formatters';
 import { TestIdPrefixProvider, TextIdPrefixConsumer } from '@wavemaker/app-rn-runtime/core/testid.provider';
+import { AssetConsumer } from '@wavemaker/app-rn-runtime/core/asset.provider';
+import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import { toBoolean, toNumber, isFullPathUrl } from '@wavemaker/app-rn-runtime/core/utils';
 import { BaseComponent, BaseComponentState, BaseStyles, BaseProps, LifecycleListener, ParentContext } from '@wavemaker/app-rn-runtime/core/base.component';
@@ -425,20 +427,38 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
         return (
       <ParentContext.Provider value={this}>
         <ThemeProvider value={theme}>
-          <TextIdPrefixConsumer>
-              {(testIdPrefix) => {
-                this.testIdPrefix = testIdPrefix || '';
-                return (
-                <TestIdPrefixProvider value={this.generateTestIdPrefix() || ''}>
-                  <ToastConsumer>
-                  {(toastService: ToastService) => {
-                    this.toaster = toastService;
-                    return this.renderWidget(this.props);
+          <SafeAreaInsetsContext.Consumer>
+            {(insets: EdgeInsets | null) => {
+              // Consume SafeAreaInsetsContext and set insets
+              // This allows child components to inherit it
+              this.insets = insets || { top: 0, bottom: 0, left: 0, right: 0 };
+              return (
+                <AssetConsumer>
+                  {(loadAsset) => {
+                    // Consume AssetProvider from app level and set loadAsset
+                    // This allows child components to inherit it
+                    this.loadAsset = loadAsset as any;
+                    return (
+                      <TextIdPrefixConsumer>
+                          {(testIdPrefix) => {
+                            this.testIdPrefix = testIdPrefix || '';
+                            return (
+                            <TestIdPrefixProvider value={this.generateTestIdPrefix() || ''}>
+                              <ToastConsumer>
+                              {(toastService: ToastService) => {
+                                this.toaster = toastService;
+                                return this.renderWidget(this.props);
+                              }}
+                            </ToastConsumer>
+                            </TestIdPrefixProvider>);
+                          }}
+                      </TextIdPrefixConsumer>
+                    );
                   }}
-                </ToastConsumer>
-                </TestIdPrefixProvider>);
-              }}
-          </TextIdPrefixConsumer>
+                </AssetConsumer>
+              );
+            }}
+          </SafeAreaInsetsContext.Consumer>
         </ThemeProvider>
       </ParentContext.Provider>);
       }}

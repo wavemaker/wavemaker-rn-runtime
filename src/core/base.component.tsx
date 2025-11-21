@@ -10,14 +10,12 @@ import { BackgroundComponent } from '@wavemaker/app-rn-runtime/styles/background
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import { ROOT_LOGGER } from '@wavemaker/app-rn-runtime/core/logger';
 import { deepCopy, getPosition, setPosition } from '@wavemaker/app-rn-runtime/core/utils';
-import BASE_THEME, { NamedStyles, AllStyle, ThemeConsumer, ThemeEvent, Theme } from '../styles/theme';
+import BASE_THEME, { NamedStyles, AllStyle, ThemeEvent, Theme } from '../styles/theme';
 import EventNotifier from './event-notifier';
 import { PropsProvider } from './props.provider';
 import { assignIn } from 'lodash-es';
 import { HideMode } from './if.component';
-import { AssetConsumer } from './asset.provider';
 import { FixedView } from './fixed-view.component';
-import { TextIdPrefixConsumer } from './testid.provider';
 import { isScreenReaderEnabled } from './accessibility';
 import { Tappable, TappableContext } from './tappable.component';
 import { WmComponentNode } from './wm-component-tree';
@@ -109,6 +107,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     public layout: Layout = {
         x: 0, y:0, width:0, height:0, px:0, py:0
     };
+    public insets?: any;
     public baseView: any = View;
     private vw = Dimensions.get('window').width;
     private vh = Dimensions.get('window').height;
@@ -664,42 +663,95 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         });
         return result;
     }
+
+    /**
+     * Checks if this component needs tappable context
+     * Components need tappable if:
+     * 1. They have tap event handlers (onTap, onLongtap, onDoubletap)
+     * 2. They have interactive props (hyperlink, onSelect, etc.)
+     * 3. They are input components (have widgetRef property) that use closestTappable
+     * 4. They render Tappable components inside them (which need context for their children)
+     */
+    private needsTappable(): boolean {
+        // // Components that render Tappable inside them need context for their children
+        // // Check by component name/class - this is a heuristic but covers common cases
+        const componentName = this.constructor.name;
+        const tappableComponents = ['WmAnchor', 'WmList', 'WmCard'];
+        if (tappableComponents.includes(componentName)) {
+            return true;
+        }
+        // Check if component has tap event handlers
+        // Check both this.props (raw React props) and this.state.props (processed props)
+        const rawProps = this.props as any;
+        const stateProps = this.state?.props as any;
+        if (rawProps?.onTap || rawProps?.onLongtap || rawProps?.onDoubletap ||
+            stateProps?.onTap || stateProps?.onLongtap || stateProps?.onDoubletap) {
+            return true;
+        }
+        // Check for interactive props that indicate tappable behavior
+        // Anchor component uses hyperlink prop
+        if (rawProps?.hyperlink || stateProps?.hyperlink) {
+            return true;
+        }
+        // List component uses onSelect (but this might not be in props, it's a method)
+        // Check if component is an input component (has widgetRef property)
+        // Input components use closestTappable?.triggerTap() in onFocus
+        if ('widgetRef' in this) {
+            return true;
+        }
+
+        return false;
+    }
  
     private getDependenciesFromContext(fn: () => ReactNode) {
-        return (
-        <TappableContext.Consumer>{(tappable) => {
-            this.closestTappable = tappable;
+        const needsTappable = this.needsTappable();
+        
+        // Build the inner consumer chain
+        const innerContent = (
+            <ParentContext.Consumer>
+                {(parent) => {
+                    if (this.parent !== parent) {
+                        this.parent = parent;
+                        this._parentSetupComplete = false;
+                    }
+                    this._showSkeleton = this.state.props.showskeleton !== false 
+                        && (this.parent?._showSkeleton || this.state.props.showskeleton === true) && this.hideSkeletonInPageContentWhenDisabledInPage() === undefined
+                    // Inherit theme from parent if available, otherwise use BASE_THEME
+                    // Theme is provided at app level, so parent should have it
+                    this.theme = this.parent?.theme || BASE_THEME;
+                    // Inherit testIdPrefix from parent if available
+                    // TextIdPrefixConsumer is provided at fragment level
+                    this.testIdPrefix = this.parent?.testIdPrefix || '';
+                    // Inherit loadAsset from parent if available
+                    // AssetProvider is provided at app level
+                    this.loadAsset = this.parent?.loadAsset || null as any;
+                    // Inherit insets from parent if available
+                    // SafeAreaInsetsContext is consumed at fragment level
+                    this.insets = this.parent?.insets || { top: 0, bottom: 0, left: 0, right: 0 };
+                    return (
+                        <ParentContext.Provider value={this}>
+                            {fn()}
+                        </ParentContext.Provider>);
+                }}    
+            </ParentContext.Consumer>
+        );
+        
+        // Only wrap with TappableContext if needed
+        if (needsTappable) {
             return (
-                <TextIdPrefixConsumer>
-                    {(testIdPrefix) => {
-                        this.testIdPrefix = testIdPrefix || '';
-                        return (<AssetConsumer>
-                            {(loadAsset) => {
-                            this.loadAsset = loadAsset;
-                            return (<ParentContext.Consumer>
-                                {(parent) => {
-                                    if (this.parent !== parent) {
-                                        this.parent = parent;
-                                        this._parentSetupComplete = false;
-                                    }
-                                    this._showSkeleton = this.state.props.showskeleton !== false 
-                                        && (this.parent?._showSkeleton || this.state.props.showskeleton === true) && this.hideSkeletonInPageContentWhenDisabledInPage() === undefined
-                                    return (
-                                        <ParentContext.Provider value={this}>
-                                            <ThemeConsumer>
-                                                {(theme) => {                                
-                                                    this.theme = theme || BASE_THEME;
-                                                    return fn();
-                                                }}
-                                            </ThemeConsumer>
-                                        </ParentContext.Provider>);
-                                }}    
-                                </ParentContext.Consumer>);
-                            }}
-                        </AssetConsumer>);
+                <TappableContext.Consumer>
+                    {(tappable) => {
+                        // TappableContext may be null if no provider exists (which is normal)
+                        // Set to undefined instead of null for consistency
+                        this.closestTappable = tappable || undefined;
+                        // Return the inner content - this ensures React sees it as stable
+                        return innerContent;
                     }}
-                </TextIdPrefixConsumer>)}}
-        </TappableContext.Consumer>); 
+                </TappableContext.Consumer>
+            );
+        }
+        
+        return innerContent;
     }
     
     public render(): ReactNode {
