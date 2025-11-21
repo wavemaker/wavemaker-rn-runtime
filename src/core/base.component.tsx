@@ -122,6 +122,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         h?: number
     } = {} as any;
     protected childComponentStyleKeys: string[] = [];
+    private _parentSetupComplete = false;
 
     constructor(markupProps: T, public defaultClass: string, defaultProps?: T, defaultState?: S) {
         super(markupProps);
@@ -191,12 +192,16 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             if (this.reestimateDimensions) {
                 this.reestimateDimensions();
             }
-            this.forceUpdate();
+            if (this.initialized && !this.destroyed) {
+                this.forceUpdate();
+            }
         }));
         this.cleanup.push(AccessibilityInfo.addEventListener('screenReaderChanged',
             () => {
               setTimeout(() => {
-                this.forceUpdate();
+                if (this.initialized && !this.destroyed) {
+                    this.forceUpdate();
+                }
               }, 100);
             },
         ).remove);
@@ -313,6 +318,9 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     }
 
     componentDidMount() {
+        if (this.parent && !this._parentSetupComplete) {
+            this.setupParentSubscriptions();
+        }
         if (this.props.listener && this.props.listener.onComponentInit) {
             this.props.listener.onComponentInit(this.proxy);
         }
@@ -343,8 +351,17 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     }
     
     componentDidUpdate(prevProps: Readonly<T>, prevState: Readonly<S>, snapshot?: any): void {
+        if (this.parent && !this._parentSetupComplete) {
+            this.setupParentSubscriptions();
+            if (this.initialized && !this.destroyed) {
+                this.forceUpdate();
+            }
+        }
+        
         if (this.propertyProvider.check(this.props)) {
-            this.forceUpdate();
+            if (this.initialized && !this.destroyed) {
+                this.forceUpdate();
+            }
         }
     }
 
@@ -388,26 +405,39 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         this.parentListenerDestroyers.map(fn => fn());
     }
 
+    private setupParentSubscriptions() {
+        if (!this.parent) {
+            return;
+        }
+        
+        this.parent.componentNode.add(this.componentNode);
+        this.notifier.setParent(this.parent.notifier);
+        this.destroyParentListeners();
+        this.parentListenerDestroyers = [
+            this.parent.subscribe('forceUpdate', () => {
+                if (this.initialized && !this.destroyed) {
+                    this.forceUpdate();
+                }
+            }),
+            this.parent.subscribe('layoutChange', () => {
+                if (this.reestimateDimensions && this.reestimateDimensions() && this.hasStyleCalcExpression) {
+                    if (this.initialized && !this.destroyed) {
+                        this.forceUpdate();
+                    }
+                }
+                return false;
+            }),
+            this.parent.subscribe('destroy', () => {
+                this.destroyParentListeners();
+            })
+        ];
+        this._parentSetupComplete = true;
+    }
+
     protected setParent(parent: BaseComponent<any, any, any>) {
         if (parent && this.parent !== parent)  {
             this.parent = parent;
-            this.parent.componentNode.add(this.componentNode);
-            this.notifier.setParent(parent.notifier);
-            this.destroyParentListeners();
-            this.parentListenerDestroyers = [
-                this.parent.subscribe('forceUpdate', () => {
-                    this.forceUpdate();
-                }),
-                this.parent.subscribe('layoutChange', () => {
-                    if (this.reestimateDimensions && this.reestimateDimensions() && this.hasStyleCalcExpression) {
-                        this.forceUpdate();
-                    }
-                    return false;
-                }),
-                this.parent.subscribe('destroy', () => {
-                    this.destroyParentListeners();
-                })
-            ];
+            this.setupParentSubscriptions();
         }
     }
 
@@ -432,7 +462,9 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                     componentRef.measure((x = 0, y = 0, width = 0, height = 0, px = 0, py = 0) => {
                         this.layout = { x, y, width, height, px, py }
                         if (this.reestimateDimensions && this.reestimateDimensions() && this.hasStyleCalcExpression) {
-                            this.forceUpdate();
+                            if (this.initialized && !this.destroyed) {
+                                this.forceUpdate();
+                            }
                         }
                     }); 
                 }
@@ -444,7 +476,9 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         } else {
             this.layout = event.nativeEvent?.layout as any;
             if (this.reestimateDimensions && this.reestimateDimensions() && this.hasStyleCalcExpression) {
-                this.forceUpdate();
+                if (this.initialized && !this.destroyed) {
+                    this.forceUpdate();
+                }
             }
         }
     }
@@ -644,7 +678,10 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                             this.loadAsset = loadAsset;
                             return (<ParentContext.Consumer>
                                 {(parent) => {
-                                    this.setParent(parent);
+                                    if (this.parent !== parent) {
+                                        this.parent = parent;
+                                        this._parentSetupComplete = false;
+                                    }
                                     this._showSkeleton = this.state.props.showskeleton !== false 
                                         && (this.parent?._showSkeleton || this.state.props.showskeleton === true) && this.hideSkeletonInPageContentWhenDisabledInPage() === undefined
                                     return (

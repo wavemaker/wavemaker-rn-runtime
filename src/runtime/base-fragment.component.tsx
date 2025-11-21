@@ -390,10 +390,16 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
     }
 
     refresh() {
+      if (!this.initialized) {
+        return;
+      }
       (injector.get('AppConfig') as AppConfig).refresh();
     }
 
     forceUpdate() {
+      if (!this.initialized) {
+        return;
+      }
       super.forceUpdate();
       Object.values(this.fragments).forEach((f: any) => (f as BaseFragment<any, any>).forceUpdate());
     }

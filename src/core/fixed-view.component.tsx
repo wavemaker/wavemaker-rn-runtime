@@ -63,15 +63,24 @@ export class FixedView extends React.Component<FixedViewProps> {
 export class FixedViewContainer extends React.Component {
     children: Map<FixedView, React.ReactNode> = new Map();
     id = 0;
+    isMounted: boolean = false;
+
+    componentDidMount() {
+        this.isMounted = true;
+    }
+
+    componentWillUnmount() {
+        this.isMounted = false;
+    }
 
     add(c: FixedView, n : React.ReactNode) {
         this.children.set(c, n);
-        setTimeout(() => this.setState({id: ++this.id}));
+        setTimeout(() =>  this.isMounted && this.setState({id: ++this.id}));
     }
 
     remove(c: FixedView) {
         this.children.delete(c);
-        setTimeout(() => this.setState({id: ++this.id}));
+        setTimeout(() => this.isMounted && this.setState({id: ++this.id}));
     }
 
     render() {
