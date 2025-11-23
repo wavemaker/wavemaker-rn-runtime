@@ -223,19 +223,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       return null;
   }
 
-    getFlexUtilityStyles() {
-      return {
-        flexDirection: this.styles.root.flexDirection,
-        justifyContent: this.styles.root.justifyContent,
-        alignContent: this.styles.root.alignContent,
-        alignItems: this.styles.root.alignItems,
-        alignSelf: this.styles.root.alignSelf,
-        flexShrink: this.styles.root.flexShrink,
-        flexGrow: this.styles.root.flexGrow,
-        flexWrap: this.styles.root.flexWrap,
-        textAlign: this.styles.root.textAlign,
-      };
-    }
   public getStickyHeaderTranslateY(){
     const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
     this.containerRef?.current?.measure((_x = 0, _y = 0, _width = 0, _height = 0, px = 0, py = 0)=>{
@@ -334,9 +321,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
                 {props.sticky ? (
                   this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
                 ) : !props.scrollable ? (
-                  <View style={[{
-                    flexDirection: 'column'}, 
-                    this.getFlexUtilityStyles(), 
+                  <View style={[
                     dimensions as ViewStyle, 
                     this.styles.content,
                     autoLayoutStyle]}>
