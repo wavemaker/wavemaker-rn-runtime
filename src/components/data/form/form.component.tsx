@@ -91,7 +91,19 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
     if (key) {
         this.updateDataOutput(key, val);
     }
-}
+  }
+
+  public setFieldProperties(fieldName: string, properties: any): void {
+    const formField = this.formfields?.[fieldName];
+    const inputWidget = this.formWidgets?.[fieldName];
+    if (formField?.updateState) {
+      formField.updateState({ props: properties } as any);
+    }
+    if (inputWidget?.updateState) {
+      inputWidget.updateState({ props: properties } as any);
+    }
+  }
+  
   registerFormFields(
     formFields: Array<WmFormField>,
     formWidgets: { [key: string]: BaseComponent<any, any, any> }
