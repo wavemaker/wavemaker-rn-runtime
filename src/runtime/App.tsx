@@ -162,9 +162,6 @@ export default abstract class BaseApp extends React.Component implements Navigat
         wait = MIN_TIME_BETWEEN_REFRESH_CYCLES;
         refreshAfterWait = false;
         setTimeout(() => {
-          this.forceUpdate();
-          this.commonPartial?.forceUpdate();
-          this.appConfig.currentPage?.forceUpdate();
           this.watcher.check();
         });
         setTimeout(() => {

@@ -370,7 +370,20 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         args = args && args.map(a => (a === this) ? this.proxy : a)
         if (callBack) {
             try {
-              return callBack.apply(this.proxy, args);
+              const result = callBack.apply(this.proxy, args);
+              // After event callback executes, check watchers to detect any property changes
+              // This ensures bind expressions that depend on App/Page properties are re-evaluated
+              // We need to check parent watchers because bind expressions may be registered on the page's watcher
+              // (which is the parent of a partial's watcher)
+              const listener = this.props.listener as any;
+              let watcher = listener?.watcher;
+              // Traverse up the parent chain to check all watchers (page, partial, etc.)
+              // This ensures page-level bind expressions are checked when partial scripts change App/Page properties
+              while (watcher) {
+                watcher.check();
+                watcher = watcher.parent;
+              }
+              return result;
             } catch(e) {
                 console.error(e);
             }

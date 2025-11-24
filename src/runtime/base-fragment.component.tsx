@@ -25,7 +25,7 @@ import WmFormAction from '@wavemaker/app-rn-runtime/components/data/form/form-ac
 import WmLottie from '@wavemaker/app-rn-runtime/components/basic/lottie/lottie.component';
 import { WmSkeletonStyles } from '@wavemaker/app-rn-runtime/components/basic/skeleton/skeleton.styles';
 import WmLeftPanel from '@wavemaker/app-rn-runtime/components/page/left-panel/left-panel.component';
-import WmLabel from '../components/basic/label/label.component';
+import WmLabel from '@wavemaker/app-rn-runtime/components/basic/label/label.component';
 
 export class SkeletonAnimationProps extends BaseProps {
   skeletonanimationresource = "";
