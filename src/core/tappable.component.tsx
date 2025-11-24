@@ -1,8 +1,9 @@
 import { BaseComponent } from "@wavemaker/app-rn-runtime/core/base.component";
 import React from "react";
-import { GestureResponderEvent, Platform, View, TouchableOpacity, Pressable } from "react-native";
+import { GestureResponderEvent, Platform, View, TouchableOpacity } from "react-native";
 import { get } from "lodash";
 import injector from "./injector";
+import { TouchableRipple } from "react-native-paper";
 import ThemeVariables from "../styles/theme.variables";
 import { isDefined } from "./utils";
 
@@ -150,10 +151,6 @@ export class Tappable extends React.Component<TappableProps, any> {
             onLongPress:(e?: GestureResponderEvent) => this.onLongTap(new SyntheticEvent()),
             onPressOut:(e?: GestureResponderEvent) => this.onPressOut(new SyntheticEvent())
         };
-        const rippleConfig = {
-            color: this.props.disableTouchEffect ? "transparent" : this.props.rippleColor,
-            borderless: true
-        };
         if (target?.props.onTap 
             || target?.props.onLongtap 
             || target?.props.onDoubletap 
@@ -168,14 +165,14 @@ export class Tappable extends React.Component<TappableProps, any> {
                             this.setParent(parent);
                             return(
                                 <ParentTappableContext.Provider value={this}>
-                                    {/* Replaced TouchableRipple with Pressable due to performance issues */}
-                                    <Pressable
-                                        android_ripple={rippleConfig}
+                                    <TouchableRipple 
+                                        rippleColor={this.props.disableTouchEffect ? "transparent" : this.props.rippleColor} 
+                                        borderless={true} 
                                         {...commonProps}
                                         onLayout={this.props.onLayout}
                                     >
                                         <>{this.props.children}</>
-                                    </Pressable>
+                                    </TouchableRipple>
                                 </ParentTappableContext.Provider>
                             )
                         }}</ParentTappableContext.Consumer>): (
