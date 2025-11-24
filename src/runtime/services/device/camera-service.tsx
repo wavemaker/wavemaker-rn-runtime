@@ -141,7 +141,6 @@ class CameraViewProps {
 }
 
 class CameraViewState {
-    recording: boolean = false;
     showActionBtns: boolean = false;
     cameraType: CameraType = CameraType.back;
     isCaptured: boolean = false;
@@ -152,21 +151,28 @@ class CameraViewState {
 export class Camera extends React.Component<CameraViewProps, CameraViewState> {
   private cameraService: ICameraPluginService = null as any;
   private camera: any = {};
+  private isRecording: boolean = false;
 
   constructor(props: CameraViewProps) {
     super(props);
     this.state = new CameraViewState();
   }
 
+  shouldComponentUpdate(nextProps: CameraViewProps, nextState: CameraViewState) {
+    if (this.isRecording) {
+      return false;
+    }
+    return true;
+  }
+
   toggleCapture() {
     if (this.props.captureType === 'image') {
       this.takePicture();
     } else {
-      if (!this.state.recording) {
+      if (!this.isRecording) {
         this.startRecord();
       } else {
         this.stopRecord();
-        this.setState({showActionBtns: true} as CameraViewState);
       }
     }
   }
@@ -210,24 +216,28 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
 
   // start recording
   startRecord = async () => {
+    this.isRecording = true;
     this.camera.recordAsync().then((response: any) => {
       response.content = async () => {
         return await this.cameraService.fsReadAsString(response.uri, { encoding: 'base64' });
       };
-      this.setState({ cameraContent: response, isCaptured: true } as CameraViewState);
+      this.isRecording = false;
+      this.setState({ 
+        cameraContent: response, 
+        isCaptured: true,
+        showActionBtns: true
+      } as CameraViewState);
+    }).catch((error: any) => {
+      this.isRecording = false;
     });
-    if (this.state.showActionBtns) {
-      this.setState({showActionBtns: false} as CameraViewState);
-    }
-
-    this.setState({recording: true} as CameraViewState);
   };
 
   // stop recording
   stopRecord = async () => {
-    this.camera.stopRecording();
-    this.setState({recording: false} as CameraViewState);
-    this.setState({showActionBtns: true} as CameraViewState);
+    if (this.camera && this.camera.stopRecording) {
+      this.camera.stopRecording();
+      this.isRecording = false;
+    }
   };
 
   getActionsTemplate() {
@@ -243,7 +253,7 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
         </TouchableOpacity>
       </View>
       <View style={styles.midWrapper}>
-        {!this.state.isCaptured ? <TouchableOpacity style={[styles.circle, styles.outerCircle, this.props.captureType === 'video' && !this.state.recording ? { backgroundColor: "red" } : {},
+        {!this.state.isCaptured ? <TouchableOpacity style={[styles.circle, styles.outerCircle, this.props.captureType === 'video' && !this.isRecording ? { backgroundColor: "red" } : {},
           this.props.captureType === 'image' ? { backgroundColor: "white" } : {}]}
                           onPress={this.toggleCapture.bind(this)}
                           {...this.getTestProps('capture')}>
@@ -300,7 +310,11 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
         {this.state.isCaptured ? (
           this.getPreviewTemplate(actions)
         ) : (
-          <CameraView facing={this.state.cameraType} ref={(ref: any) => { this.camera = ref; }}
+          <CameraView 
+              key="stable-camera-view"
+              mode={this.props.captureType === 'video' ? 'video' : 'picture'}
+              facing={this.state.cameraType} 
+              ref={(ref: any) => { this.camera = ref; }}
               style={{flex: 1}}
               onCameraReady={() => {}}>
 
