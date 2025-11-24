@@ -146,20 +146,25 @@ class CameraViewState {
     isCaptured: boolean = false;
     closeView: boolean = false;
     cameraContent: CameraOutput = {} as CameraOutput;
+    isRecording: boolean = false;
 }
 
 export class Camera extends React.Component<CameraViewProps, CameraViewState> {
   private cameraService: ICameraPluginService = null as any;
   private camera: any = {};
-  private isRecording: boolean = false;
+  private recordingInProgress: boolean = false;
 
   constructor(props: CameraViewProps) {
     super(props);
     this.state = new CameraViewState();
   }
 
-  shouldComponentUpdate(nextProps: CameraViewProps, nextState: CameraViewState) {
-    if (this.isRecording) {
+  shouldComponentUpdate(_nextProps: CameraViewProps, nextState: CameraViewState) {
+    if (this.recordingInProgress) {
+      // Allow update ONLY for recording state change
+      if (this.state.isRecording !== nextState.isRecording) {
+        return true;
+      }
       return false;
     }
     return true;
@@ -169,7 +174,7 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
     if (this.props.captureType === 'image') {
       this.takePicture();
     } else {
-      if (!this.isRecording) {
+      if (!this.state.isRecording) {
         this.startRecord();
       } else {
         this.stopRecord();
@@ -216,19 +221,22 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
 
   // start recording
   startRecord = async () => {
-    this.isRecording = true;
+    this.recordingInProgress = true;
+    this.setState({ isRecording: true } as CameraViewState);
     this.camera.recordAsync().then((response: any) => {
       response.content = async () => {
         return await this.cameraService.fsReadAsString(response.uri, { encoding: 'base64' });
       };
-      this.isRecording = false;
+      this.recordingInProgress = false;
       this.setState({ 
         cameraContent: response, 
         isCaptured: true,
-        showActionBtns: true
+        showActionBtns: true,
+        isRecording: false
       } as CameraViewState);
     }).catch((error: any) => {
-      this.isRecording = false;
+      this.recordingInProgress = false;
+      this.setState({ isRecording: false } as CameraViewState);
     });
   };
 
@@ -236,7 +244,7 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
   stopRecord = async () => {
     if (this.camera && this.camera.stopRecording) {
       this.camera.stopRecording();
-      this.isRecording = false;
+      // Don't change state here - recordAsync promise will handle it
     }
   };
 
@@ -253,7 +261,7 @@ export class Camera extends React.Component<CameraViewProps, CameraViewState> {
         </TouchableOpacity>
       </View>
       <View style={styles.midWrapper}>
-        {!this.state.isCaptured ? <TouchableOpacity style={[styles.circle, styles.outerCircle, this.props.captureType === 'video' && !this.isRecording ? { backgroundColor: "red" } : {},
+        {!this.state.isCaptured ? <TouchableOpacity style={[styles.circle, styles.outerCircle, this.props.captureType === 'video' && !this.state.isRecording ? { backgroundColor: "red" } : {},
           this.props.captureType === 'image' ? { backgroundColor: "white" } : {}]}
                           onPress={this.toggleCapture.bind(this)}
                           {...this.getTestProps('capture')}>
