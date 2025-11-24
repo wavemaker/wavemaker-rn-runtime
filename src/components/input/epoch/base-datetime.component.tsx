@@ -11,7 +11,7 @@ import WebDatePicker from './date-picker.component';
 import { isEqual, isNumber, isString } from 'lodash-es';
 import { ModalConsumer, ModalOptions, ModalService } from '@wavemaker/app-rn-runtime/core/modal.service';
 import { isDateFormatAsPerPattern, validateField ,splitBorderColorInPlace} from '@wavemaker/app-rn-runtime/core/utils';
-import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility'; 
+import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { FloatingLabel } from '@wavemaker/app-rn-runtime/core/components/floatinglabel.component';
 import AppI18nService from '@wavemaker/app-rn-runtime/runtime/services/app-i18n.service';
 import WmButton from '@wavemaker/app-rn-runtime/components/basic/button/button.component';
@@ -49,7 +49,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     if (format === 'timestamp') {
       return date instanceof Date ? '' + date.getTime() : date;
     }
-    
+
     // Convert moment formatting with respect to the current local.
     moment.locale(this.props.locale ?? 'en');
     return date && moment(date).format(format);
@@ -86,7 +86,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     }
   }
 
-  convertTimezone(date: any){ 
+  convertTimezone(date: any){
     const timezone = AppI18nService.getTimezone();
     if (timezone) {
       const parsedDateString = new Date(date).toLocaleString(this.props.locale ? this.props.locale : 'en-us', { timeZone: timezone });
@@ -100,7 +100,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
   rtlSanityCheck(text: any) {
     return text?.replace(/[\u200E\u200F\u202B\u202C]/g, '');
   }
-  
+
   momentPattern(pattern : String) {
     const removeSpecialMarks = this.rtlSanityCheck(pattern);
     return removeSpecialMarks?.replaceAll('y', 'Y').replaceAll('d', 'D');
@@ -372,8 +372,8 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
 
   addTouchableOpacity(props: WmDatetimeProps, children: React.JSX.Element, styles?: any, handleLayout?: any) : React.ReactNode{
     return (
-      <TouchableOpacity 
-        {...this.getTestPropsForAction()} 
+      <TouchableOpacity
+        {...this.getTestPropsForAction()}
         onLayout={handleLayout}
         importantForAccessibility='no'
         style={styles} onPress={() => {
@@ -396,7 +396,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
 
   public renderSkeleton(props: WmDatetimeProps): React.ReactNode {
     return (
-      this.state.props.floatinglabel || this.state.displayValue || this.state.props.placeholder ? 
+      this.state.props.floatinglabel || this.state.displayValue || this.state.props.placeholder ?
       <View style={{display:'flex',...this.styles.container,...this.styles.root}}>
         {createSkeleton(this.theme, {} as WmSkeletonStyles, {
         ...this.styles.skeleton.root
@@ -406,20 +406,20 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
       })}
       </View> : null
     )}
-    
+
   renderWidget(props: WmDatetimeProps) {
     const is12HourFormat = props?.datepattern && /hh:mm(:ss|:sss)? a/.test(props.datepattern);
     const is24Hour = is12HourFormat ? false : props.is24hour;
     let rootStyles=this.styles.root;
     let updatedRootStyles = splitBorderColorInPlace(rootStyles);
-    return ( 
+    return (
         this.addTouchableOpacity(props, (
         <View style={[updatedRootStyles, this.state.isValid ? {} : this.styles.invalid, this.state.isFocused ? this.styles.focused : null]} accessible={props.accessible} accessibilityLabel={props.accessibilitylabel || `Select ${props?.mode}`} accessibilityRole={props.accessibilityrole || 'button'} accessibilityHint={props.hint}>
           {this._background}
             {props.floatinglabel ? (
             <FloatingLabel
               moveUp={!!(props.datavalue || this.state.isFocused)}
-              label={props.floatinglabel ?? props.placeholder} 
+              label={props.floatinglabel ?? props.placeholder}
               style={{
                 ...(this.styles.floatingLabel || []),
                 ...(this.state.isFocused ? (this.styles.activeFloatingLabel || {}) : {})
@@ -433,10 +433,10 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
                   this.state.displayValue ? {} : this.styles.placeholderText
                 ]}
                 {...this.getTestPropsForLabel()}>
-                  {this.state.displayValue 
+                  {this.state.displayValue
                     || (props.floatinglabel ? ''  : this.state.props.placeholder)}
                 </Text>
-              ), [this.isRTL?{flexDirection:'row', textAlign:'right'}:{}] )}
+              ), [{ flex: 1}, this.isRTL?{flexDirection:'row', textAlign:'right'}:{}] )}
               {(!props.readonly && props.datavalue &&
                 (<WmIcon iconclass="wi wi-clear"
                 styles={{color: this.styles.text.color, ...this.styles.clearIcon}}
@@ -472,7 +472,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
                   setTimeout(() => {
                     this.onBlur();
                   }, 10);
-                  
+
                   // * showing time picker after selecting date in datetime mode
                   if (this.state.props.mode === "datetime") {
                     this.setState({
@@ -507,7 +507,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
                 } as BaseDatetimeState, () =>   {
                   setTimeout(() => {
                     this.onBlur()
-                  }, 10);  
+                  }, 10);
                 });
               }}
               onCancel={() => {
