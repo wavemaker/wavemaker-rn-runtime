@@ -55,27 +55,31 @@ export const setupGlobalErrorHandler = (
   onError: GlobalErrorCallback,
   suppressDefaultErrorScreen: boolean = false
 ): (() => void) => {
-  // Store the original error handler to restore it later
-  const originalHandler = ErrorUtils.getGlobalHandler();
+  let originalHandler: any = null;
+  const ErrorUtilsRef = (globalThis as any)?.ErrorUtils;
+  if (ErrorUtilsRef) {
+    // Store the original error handler to restore it later
+    originalHandler = ErrorUtilsRef?.getGlobalHandler?.();
 
-  // Setup JavaScript error handler
-  globalErrorHandler = (error: any, isFatal: boolean = false) => {
-    const errorInfo = __DEV__
-      ? `${error.stack || error.toString()}`
-      : 'An unexpected error occurred';
+    // Setup JavaScript error handler
+    globalErrorHandler = (error: any, isFatal: boolean = false) => {
+      const errorInfo = __DEV__
+        ? `${error.stack || error.toString()}`
+        : 'An unexpected error occurred';
 
-    // Call our custom error handler
-    onError(error, isFatal, errorInfo);
+      // Call our custom error handler
+      onError(error, isFatal, errorInfo);
 
-    // Call the original handler for development/debugging if not suppressed
-    // This controls whether React Native's default red error screen is shown
-    if (originalHandler && __DEV__ && !suppressDefaultErrorScreen) {
-      originalHandler(error, isFatal);
-    }
-  };
+      // Call the original handler for development/debugging if not suppressed
+      // This controls whether React Native's default red error screen is shown
+      if (originalHandler && __DEV__ && !suppressDefaultErrorScreen) {
+        originalHandler(error, isFatal);
+      }
+    };
 
-  // Set our custom global error handler
-  ErrorUtils.setGlobalHandler(globalErrorHandler);
+    // Set our custom global error handler
+    ErrorUtilsRef?.setGlobalHandler?.(globalErrorHandler);
+  }
 
   // Setup Advanced Promise Rejection Tracking
   // This automatically detects the best method for the current JavaScript engine:
@@ -99,7 +103,7 @@ export const setupGlobalErrorHandler = (
 
   return () => {
     // Cleanup function - restores original error handling mechanisms
-    ErrorUtils.setGlobalHandler(originalHandler);
+    ErrorUtilsRef?.setGlobalHandler?.(originalHandler);
 
     // Cleanup advanced promise rejection tracking
     if (promiseRejectionTracker) {

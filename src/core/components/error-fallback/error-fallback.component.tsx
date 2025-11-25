@@ -4,7 +4,7 @@ import {
   navigate,
   goBackRef,
 } from '@wavemaker/app-rn-runtime/core/navigation.service';
-import * as Clipboard from 'expo-clipboard';
+import { setStringAsync } from 'expo-clipboard';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 
@@ -59,7 +59,7 @@ Component Stack: ${info.componentStack}`;
 
     errorDetails = errorDetails.trim();
 
-    await Clipboard.setStringAsync(errorDetails);
+    await setStringAsync(errorDetails);
     setIsCopied(true);
 
     setTimeout(() => {
