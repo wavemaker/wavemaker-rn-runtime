@@ -224,6 +224,7 @@ export default class WmFormField extends BaseComponent<WmFormFieldProps, WmFormF
           maskchar: props.maskchar,
           displayformat: props.displayformat,
           autocomplete: props.autocomplete,
+          autocapitalize: props.autocapitalize,
           invokeEvent: this.invokeEventCallback.bind(this),
           triggerValidation: this.validateFormField.bind(this),
           onFieldChange: this.onFieldChangeEvt.bind(this),
