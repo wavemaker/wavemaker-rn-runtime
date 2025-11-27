@@ -161,7 +161,7 @@ export class BackgroundComponent extends React.Component<BackgroundProps, Backgr
               naturalImageWidth: width,
               naturalImageHeight: height
             } as BackgroundState);
-          } else if (!isNil(imageSrc)) {
+          } else if (!isNil(imageSrc?.uri)) {
             imageSizeEstimator.getSize(imageSrc.uri, (width: number, height: number) => {
               this.setState({
                 naturalImageWidth: width,
