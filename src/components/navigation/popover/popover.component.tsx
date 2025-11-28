@@ -91,10 +91,10 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
         if (x + popoverwidth > windowDimensions.width) {
           this.isRTL
             ? (position.right = x + width - popoverwidth)
-            : (position.left = x);
+            : (position.left = x + width - popoverwidth);
         }
-        const yOffset = Platform.OS == 'ios' ? 0 : (this?.insets?.top || 0);
-        position.top = y + height + yOffset;
+        const yOffset = Platform.OS == 'ios' ? (this?.insets?.top || 0) : 0;
+        position.top = y + height - yOffset;
         this.updateState({position: position} as WmPopoverState, callback);
       });
     } else if (callback) {

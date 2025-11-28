@@ -94,7 +94,7 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
   renderAccordionpane(item: any, index: any, accordionpanes: any[] = []) {
     const showIconOnLeft = this.styles.leftToggleIcon.root.width !== undefined;
     const isExpanded = this.state.isExpanded[index];
-    const titleIconStyles = this.theme.mergeStyle(this.styles.icon, this.styles.titleIcon)
+    const titleIconStyles = this.theme.mergeStyle(this.styles.icon, this.styles.titleIcon, isExpanded ? this.styles.activeTitleIcon : null);
     const subheading = item.props.subheading ?? item.props.description;
     return item.props.show != false ? (
       <View
