@@ -10,4 +10,11 @@ export default class WmBottomsheetProps extends BaseProps {
     onOpened?: Function = null as any;
     onClose?: Function = null as any;
     modal?: boolean = true;
+    enablemodalsupport?: boolean = true;
+    autoclose?: 'outsideClick' | 'disabled' = 'outsideClick';
+    disableswipedownclose?:boolean = false;
+    bottomsheetminimumheight?:number =  0.1;
+    enabledragsettle?: boolean = false;
+    disablescrollonrest?: boolean = false;
+    issticky: boolean = false;
 }

@@ -68,7 +68,7 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
       {this._background}
       <WmIcon
         id={this.getTestId('icon')}
-        iconclass={props.type && MESSAGE_ICONS[props.type]}
+        iconclass={props.messageiconclass || (props.type && MESSAGE_ICONS[props.type])}
         styles={styles.icon}
         accessible={false}></WmIcon>
       <View style={styles.message}>

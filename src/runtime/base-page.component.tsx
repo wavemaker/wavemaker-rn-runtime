@@ -12,7 +12,7 @@ import AppSpinnerService from './services/app-spinner.service';
 import BaseFragment, { FragmentProps, FragmentState } from './base-fragment.component';
 import { Watcher } from './watcher';
 import { setCurrentPageInAppLayout } from '../core/utils';
-
+import { ScreenCaptureProtectionConsumer, ScreenCaptureProtectionContextType } from '../core/screen-capture-protection.service';
 declare const window: any;
 
 export interface PageProps extends FragmentProps {
@@ -21,7 +21,8 @@ export interface PageProps extends FragmentProps {
   destroyMe: Function;
 }
 
-export interface PageState extends FragmentState<PageProps> {}
+export interface PageState extends FragmentState<PageProps> {
+}
 
 export default abstract class BasePage extends BaseFragment<PageProps, PageState> implements NavigationService {
     private pageName = null as unknown as string;
@@ -30,6 +31,8 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     private hasTabbar = false;
     private drawerContent = null as React.ReactNode;
     private drawerType = '';
+    private screenCaptureContext: ScreenCaptureProtectionContextType | null = null;
+    private pageWidget: WmPage | null = null;
 
     constructor(props: PageProps) {
       super(props);
@@ -42,6 +45,8 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       this.appConfig.drawer?.setContent(null);
       this.serviceDefinitions = this.App.serviceDefinitions;
       this.watcher = Watcher.ROOT.create();
+      
+      
       AppSecurityService.canUserAccessPage(this.pageName)
         .then(flag => {
           if (!flag) {
@@ -54,18 +59,20 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       }
 
       setCurrentPageInAppLayout(props.route.name);
+      
     }
 
     onComponentInit(w: BaseComponent<any, any, any>) {
       super.onComponentInit(w);
       if (w instanceof WmPage) {
         this.targetWidget = w;
+        this.pageWidget = w;
         const props = w.props as any;
         this.cache = !(props.cache === false);
         this.refreshdataonattach = !(props.refreshdataonattach === false);
       }
-    }
-
+    }   
+    
     toggleDrawer() {
       (this.props as PageProps).navigation.toggleDrawer();
     }
@@ -100,6 +107,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     }
 
     onFragmentReady() {
+
       return super.onFragmentReady().then(() => {
         this.onContentReady();
         this.App.triggerPageReady(this.pageName, this.proxy as BasePage);
@@ -112,7 +120,34 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
             this.onAttach();
             this.appConfig.refresh();
           }
+          if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
+            this.screenCaptureContext.enableProtection();
+          }
+          if (this.pageWidget) {
+            this.pageWidget.pageFocus();
+          }
         }));
+        
+        this.cleanup.push((this.props as PageProps).navigation.addListener('blur', () => {
+          if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
+            this.screenCaptureContext.disableProtection();
+          }
+          if (this.pageWidget) {
+            this.pageWidget.pageBlur();
+          }
+        }));
+
+        // Manually trigger focus logic for initial mount.
+        // React Navigation's focus event may have already fired before listener registration
+        const navigation = (this.props as PageProps).navigation;
+        if (navigation.isFocused && navigation.isFocused()) {
+          if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
+            this.screenCaptureContext.enableProtection();
+          }
+          if (this.pageWidget) {
+            this.pageWidget.pageFocus();
+          }
+        }
       });
     }
 
@@ -231,9 +266,21 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       return links && links.find(l => possibleLinks.includes(l));
     }
 
+    async onNetworkRetry() {
+      this.invokeStartUpVariablesAndActions();
+    }
+
     abstract renderPage(): ReactNode;
 
     renderWidget(props: PageProps) {
-      return this.renderPage();
+      return (
+        <ScreenCaptureProtectionConsumer>
+          {(context: ScreenCaptureProtectionContextType | null) => {
+            if (!context) return this.renderPage();
+            this.screenCaptureContext = context;
+            return this.renderPage();
+          }}
+        </ScreenCaptureProtectionConsumer>
+      );
     }
 }

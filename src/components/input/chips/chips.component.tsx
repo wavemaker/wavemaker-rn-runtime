@@ -279,28 +279,18 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
             this.invokeEventCallback('onChipselect', [null, this, item]);
           }
         }}>
-          {
-            this.state.props.classname?.includes('template') || this.state.props.classname?.includes('clear-btn') ? this.rendertemplate(item,index) :
-          <>
-          {isSelected && this.isDefaultView() ? <WmIcon id={this.getTestId('checkicon')} iconclass={'wm-sl-l sl-check'} iconsize={16} styles={merge({}, this.styles.doneIcon, {icon: {color: isSelected ? this.styles.doneIcon.icon?.color : null}})} accessible={false}></WmIcon> : null}
-          { this._showSkeleton ? null : <WmPicture id={this.getTestId('chip'+ index + 'picture')} styles={this.styles.imageStyles} picturesource={item.imgSrc} shape='circle' accessible={false}></WmPicture>}
-          { this._showSkeleton ? <WmLabel styles={{root: {width: 50}}}/> :  <Text {...this.getTestPropsForAction('chip'+ index+'label')}style={[this.styles.chipLabel, isSelected ? this.styles.activeChip.text : null]}>{item.displayexp || item.displayfield}</Text>}
-          {!this.isDefaultView() && !(this.state.props.disabled||this.state.props.readonly) ? <WmIcon id={this.getTestId('clearbtn')} iconclass={'wi wi-clear'} iconsize={16} styles={this.styles.clearIcon} onTap={() => this.removeItem(item, index)} accessibilitylabel='clear' accessibilityrole='button'></WmIcon> : null}
-          </>
-          }
-
-           {/* Left Badge */}
-        {(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index)) ? (
-          <WmLabel 
-            {...this.getTestPropsForAction('chip'+ index+'leftbadge')} 
-            classname={isSelected ? 'app-chips-active-left-badge' : 'app-chips-left-badge'}
-            styles={{text: {...this.styles.leftBadge, ...(isSelected ? this.styles.activeLeftBadge : {})}}}
-            caption={(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index))}
-          />
-        ) : null}
+        
+         {/* Left Badge */}
+         {(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index)) ? (
+           <WmLabel 
+             id={this.getTestId('chip'+ index+'leftbadge')} 
+             styles={isSelected ? this.styles.activeLeftBadge : this.styles.leftBadge}
+             caption={(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index))}
+           />
+         ) : null}
         
         {/* Selected Icon OR Left Icon (mutually exclusive) */}
-        {isSelected && this.isDefaultView() ? (
+        {isSelected && this.isDefaultView() && !this.state.props.getLeftIconClassName ? (
           <WmIcon 
             id={this.getTestId('checkicon')} 
             iconclass={this.state.props.selectediconclass || 'wm-sl-l sl-check'} 
@@ -311,10 +301,10 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
         ) : (
           (this.state.props.getLeftIconClassName && this.state.props.getLeftIconClassName(index)) ? (
             <WmIcon 
-              id={this.getTestId('lefticon')} 
+              id={this.getTestId('chip'+index+'lefticon')} 
               iconclass={this.state.props.getLeftIconClassName && this.state.props.getLeftIconClassName(index)} 
               iconsize={14} 
-              styles={this.styles.leftIcon} 
+              styles={isSelected ? this.styles.activeLeftIcon : this.styles.leftIcon} 
               accessible={false}
             />
           ) : null
@@ -343,20 +333,19 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
           </Text>
         )}
         
-        {/* Right Badge */}
-        {(this.state.props.getRightBadge && this.state.props.getRightBadge(index)) ? (
-          <WmLabel 
-            {...this.getTestPropsForAction('chip'+ index+'rightbadge')} 
-            classname={isSelected ? 'app-chips-active-right-badge' : 'app-chips-right-badge'}
-            styles={{text: {...this.styles.rightBadge, ...(isSelected ? this.styles.activeRightBadge : {})}}}
-            caption={(this.state.props.getRightBadge && this.state.props.getRightBadge(index))}
-          />
-        ) : null}
+         {/* Right Badge */}
+         {(this.state.props.getRightBadge && this.state.props.getRightBadge(index)) ? (
+           <WmLabel 
+             id={this.getTestId('chip'+ index+'rightbadge')} 
+             styles={isSelected ? this.styles.activeRightBadge : this.styles.rightBadge}
+             caption={(this.state.props.getRightBadge && this.state.props.getRightBadge(index))}
+           />
+         ) : null}
         
         {/* Right Icon */}
         {(this.state.props.getRightIconClassName && this.state.props.getRightIconClassName(index)) ? (
           <WmIcon 
-            id={this.getTestId('righticon')} 
+            id={this.getTestId('chip'+index+'righticon')} 
             iconclass={(this.state.props.getRightIconClassName && this.state.props.getRightIconClassName(index))} 
             iconsize={16} 
             styles={isSelected ? this.styles.activeRightIcon : this.styles.rightIcon} 
