@@ -14,6 +14,7 @@ export type WmCurrencyStyles = BaseStyles & {
   skeletonLabel: WmSkeletonStyles;
   skeletonTextInputWrapper:  WmSkeletonStyles;
   skeletonLabelWrapper:  WmSkeletonStyles;
+  inputNoLeftRadius: AllStyle;
 };
 
 export const DEFAULT_CLASS = 'app-currency';
@@ -111,7 +112,12 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         }
       } as any as WmSkeletonStyles,
       floatingLabel: {},
-      activeFloatingLabel: {}
+      activeFloatingLabel: {},
+      inputNoLeftRadius: {
+          borderTopLeftRadius: 0,
+          borderBottomLeftRadius: 0,
+          borderLeftWidth:0
+      }
   });
 
   addStyle(DEFAULT_CLASS, '', defaultStyles);

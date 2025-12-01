@@ -27,8 +27,8 @@ export default class WmLinearlayout extends BaseComponent<WmLinearlayoutProps, W
     const s = {} as ViewStyle;
     const direction = props.direction;
     s.display = 'flex';
-    s.width = "100%";
     s.flexDirection = direction;
+    s.width = '100%';
     const isHorizontal = direction.startsWith('row');
     if (isHorizontal) {
       s.justifyContent = ALIGNMENT_MAP[props.horizontalalign];
@@ -40,7 +40,7 @@ export default class WmLinearlayout extends BaseComponent<WmLinearlayoutProps, W
     return s;
   }
 
-  protected getBackground(): React.JSX.Element | null {
+  protected getBackground(): React.JSX.Element | null { 
     return this._showSkeleton ? null : this._background
   } 
   
