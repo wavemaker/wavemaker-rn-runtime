@@ -11,8 +11,10 @@ export type WmTabheaderStyles = BaseStyles & {
     headerText: TextStyle,
     arrowIndicator: ViewStyle,
     arrowIndicatorDot: ViewStyle,
-    activeHeader: BaseStyles,
-    skeleton: WmSkeletonStyles,
+    activeHeader: ViewStyle,
+    activeHeaderIcon: WmIconStyles,
+    activeHeaderText: TextStyle,
+    skeleton: WmSkeletonStyles
 };
 
 export const DEFAULT_CLASS = 'app-tabheader';
@@ -52,23 +54,21 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
             fontSize: 14,
         },
         activeHeader: {
-            root: {
-                backgroundColor: themeVariables.tabActiveHeaderBgColor,
-            } as ViewStyle,
-            text: {
-                color: themeVariables.tabActiveHeaderTextColor
-            } as TextStyle,
-            icon: {
-                text: {
-                    color: themeVariables.tabActiveHeaderIconColor
-                }
-            } as WmIconStyles
+            backgroundColor: themeVariables.tabActiveHeaderBgColor
         },
         activeIndicator: {
             backgroundColor: themeVariables.tabActiveIndicatorBgColor,
             width: 100,
             height: 2,
             marginTop: -2
+        },
+        activeHeaderIcon: {
+            text: {
+                color: themeVariables.tabActiveHeaderIconColor
+            }
+        } as WmIconStyles,
+        activeHeaderText: {
+            color: themeVariables.tabActiveHeaderTextColor
         },
         arrowIndicator: {
             display: 'none',

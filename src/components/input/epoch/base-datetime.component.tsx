@@ -11,7 +11,7 @@ import WebDatePicker from './date-picker.component';
 import { isEqual, isNumber, isString } from 'lodash-es';
 import { ModalConsumer, ModalOptions, ModalService } from '@wavemaker/app-rn-runtime/core/modal.service';
 import { isDateFormatAsPerPattern, validateField ,splitBorderColorInPlace} from '@wavemaker/app-rn-runtime/core/utils';
-import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility'; 
+import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { FloatingLabel } from '@wavemaker/app-rn-runtime/core/components/floatinglabel.component';
 import AppI18nService from '@wavemaker/app-rn-runtime/runtime/services/app-i18n.service';
 import WmButton from '@wavemaker/app-rn-runtime/components/basic/button/button.component';
@@ -49,7 +49,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     if (format === 'timestamp') {
       return date instanceof Date ? '' + date.getTime() : date;
     }
-    
+
     // Convert moment formatting with respect to the current local.
     moment.locale(this.props.locale ?? 'en');
     return date && moment(date).format(format);
@@ -86,7 +86,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     }
   }
 
-  convertTimezone(date: any){ 
+  convertTimezone(date: any){
     const timezone = AppI18nService.getTimezone();
     if (timezone) {
       const parsedDateString = new Date(date).toLocaleString(this.props.locale ? this.props.locale : 'en-us', { timeZone: timezone });
@@ -100,7 +100,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
   rtlSanityCheck(text: any) {
     return text?.replace(/[\u200E\u200F\u202B\u202C]/g, '');
   }
-  
+
   momentPattern(pattern : String) {
     const removeSpecialMarks = this.rtlSanityCheck(pattern);
     return removeSpecialMarks?.replaceAll('y', 'Y').replaceAll('d', 'D');
@@ -202,17 +202,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
   onDateChange($event: any, date?: Date) {
     const prevDate = this.format(this.state.dateValue,  this.momentPattern(this.state.props.outputformat as String) as string) || undefined;
     this.modes.shift();
-    const newDate = this.format(date,  this.momentPattern(this.state.props.outputformat as String) as string);
-    
-    if (Platform.OS === 'web' && this.state.props.iswheelpicker && this.state.props.mode === 'datetime' && this.modes[0] === 'time') {
-      this.updateState({
-        dateValue: date,
-        showDatePickerModal: false,
-        showTimePickerModal: true
-      } as BaseDatetimeState);
-      return;
-    }
-
+    const newDate = this.format(date,  this.momentPattern(this.state.props.outputformat as String) as string)
     this.updateState({
       isFocused: false,
       showDatePicker: !!this.modes.length,
@@ -222,8 +212,7 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
       }
     } as BaseDatetimeState, () => {
       this.validate(date);
-      this.invokeEventCallback('onChange', [null, this, newDate, prevDate]);
-      
+      this.invokeEventCallback('onChange', [null, this, newDate, prevDate])
     });
   }
 
@@ -237,22 +226,21 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
 
   onFocus() {
     if (!this.state.props.readonly) {
-      if (this.state.props.mode === 'datetime') {
+      if (Platform.OS !== 'web' && this.state.props.mode === 'datetime') {
         this.modes = ['date', 'time'];
       } else {
         this.modes = [this.state.props.mode];
       }
       this.updateState({showDatePicker: true, isFocused: true} as BaseDatetimeState);
-      
-      if (Platform.OS === 'web' && this.state.props.iswheelpicker || Platform.OS === 'android' || Platform.OS === 'ios') {
-        if (this.state.props.mode === 'date' || this.state.props.mode === 'datetime') {
-          this.updateState({showDatePickerModal: true} as BaseDatetimeState);
-        }
-        if (this.state.props.mode === 'time') {
-          this.updateState({showTimePickerModal: true} as BaseDatetimeState);
-        }
+      if (this.state.props.mode === 'date') {
+        this.updateState({showDatePickerModal: true} as BaseDatetimeState);
       }
-      
+      if (this.state.props.mode === 'time') {
+        this.updateState({showTimePickerModal: true} as BaseDatetimeState);
+      }
+      if (this.state.props.mode === 'datetime') {
+        this.updateState({showDatePickerModal: true} as BaseDatetimeState);
+      }
       this.invokeEventCallback('onFocus', [null, this]);
     }
   }
@@ -368,88 +356,6 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     }}</ModalConsumer>);
   }
 
-renderDate(props: WmDatetimeProps) {
-  return (
-    <WmDatePickerModal
-      isVisible={true}
-      onClose={() =>
-        this.updateState({ showDatePickerModal: false } as BaseDatetimeState)
-      }
-      minDate={props.mindate}
-      maxDate={props.maxdate}
-      selectedDate={this.state.dateValue || new Date()}
-      onSelect={(date: Date) => {
-        this.onDateChange(null as any, date);
-        this.updateState(
-          {
-            isFocused: false,
-            showDatePickerModal: false,
-          } as BaseDatetimeState,
-          () => this.onBlur()
-        );
-      }}
-      onCancel={() => {
-        this.updateState(
-          {
-            isFocused: false,
-            showDatePickerModal: false,
-          } as BaseDatetimeState,
-          () => this.onBlur()
-        );
-      }}
-      dateheadertitle={props.dateheadertitle}
-      dateconfirmationtitle={props.dateconfirmationtitle}
-      datecanceltitle={props.datecanceltitle}
-    />
-  );
-}
-
-
-private renderTime(props: WmDatetimeProps, is24Hour: boolean) {
-  return (
-    <WmTimePickerModal
-      selectedDateTime={this.state.dateValue}
-      is24Hour={is24Hour}
-      isVisible={this.state.showTimePickerModal}
-      onClose={() =>
-        this.updateState({
-          isFocused: false,
-          showTimePickerModal: false,
-        } as BaseDatetimeState)
-      }
-      onSelect={(time: Date) => {
-        this.onDateChange(null as any, time);
-        this.updateState(
-          {
-            isFocused: false,
-            showTimePickerModal: false,
-          } as BaseDatetimeState,
-          () => {
-            setTimeout(() => {
-              this.onBlur();
-            }, 10);
-          }
-        );
-      }}
-      onCancel={() => {
-        this.updateState(
-          {
-            isFocused: false,
-            showTimePickerModal: false,
-          } as BaseDatetimeState,
-          () => {
-            this.onBlur();
-            this.modes.shift();
-          }
-        );
-      }}
-      timeheadertitle={props.timeheadertitle}
-      timeconfirmationtitle={props.timeconfirmationtitle}
-      timecanceltitle={props.timecanceltitle}
-    />
-  );
-}
-
   renderNativeWidgetWithModal(props: WmDatetimeProps) {
     return (<ModalConsumer>{(modalService: ModalService) => {
       this.nativeModalOptions.content = (<>
@@ -466,8 +372,8 @@ private renderTime(props: WmDatetimeProps, is24Hour: boolean) {
 
   addTouchableOpacity(props: WmDatetimeProps, children: React.JSX.Element, styles?: any, handleLayout?: any) : React.ReactNode{
     return (
-      <TouchableOpacity 
-        {...this.getTestPropsForAction()} 
+      <TouchableOpacity
+        {...this.getTestPropsForAction()}
         onLayout={handleLayout}
         importantForAccessibility='no'
         style={styles} onPress={() => {
@@ -490,7 +396,7 @@ private renderTime(props: WmDatetimeProps, is24Hour: boolean) {
 
   public renderSkeleton(props: WmDatetimeProps): React.ReactNode {
     return (
-      this.state.props.floatinglabel || this.state.displayValue || this.state.props.placeholder ? 
+      this.state.props.floatinglabel || this.state.displayValue || this.state.props.placeholder ?
       <View style={{display:'flex',...this.styles.container,...this.styles.root}}>
         {createSkeleton(this.theme, {} as WmSkeletonStyles, {
         ...this.styles.skeleton.root
@@ -500,37 +406,37 @@ private renderTime(props: WmDatetimeProps, is24Hour: boolean) {
       })}
       </View> : null
     )}
-    
+
   renderWidget(props: WmDatetimeProps) {
     const is12HourFormat = props?.datepattern && /hh:mm(:ss|:sss)? a/.test(props.datepattern);
     const is24Hour = is12HourFormat ? false : props.is24hour;
     let rootStyles=this.styles.root;
     let updatedRootStyles = splitBorderColorInPlace(rootStyles);
-    return ( 
+    return (
         this.addTouchableOpacity(props, (
-        <View style={[updatedRootStyles, this.state.isValid ? {} : this.styles.invalid, this.state.isFocused ? this.styles.focused : null, {width:'100%'}]} accessible={props.accessible} accessibilityLabel={props.accessibilitylabel || `Select ${props?.mode}`} accessibilityRole={props.accessibilityrole || 'button'} accessibilityHint={props.hint}>
+        <View style={[updatedRootStyles, this.state.isValid ? {} : this.styles.invalid, this.state.isFocused ? this.styles.focused : null]} accessible={props.accessible} accessibilityLabel={props.accessibilitylabel || `Select ${props?.mode}`} accessibilityRole={props.accessibilityrole || 'button'} accessibilityHint={props.hint}>
           {this._background}
             {props.floatinglabel ? (
             <FloatingLabel
               moveUp={!!(props.datavalue || this.state.isFocused)}
-              label={props.floatinglabel ?? props.placeholder} 
+              label={props.floatinglabel ?? props.placeholder}
               style={{
                 ...(this.styles.floatingLabel || []),
                 ...(this.state.isFocused ? (this.styles.activeFloatingLabel || {}) : {})
               }}
               />
           ) : null}
-            <View style={[this.styles.container,{width:'100%'}]}>
+            <View style={this.styles.container}>
               {this.addTouchableOpacity(props, (
                 <Text style={[
                   this.styles.text,
                   this.state.displayValue ? {} : this.styles.placeholderText
                 ]}
                 {...this.getTestPropsForLabel()}>
-                  {this.state.displayValue 
+                  {this.state.displayValue
                     || (props.floatinglabel ? ''  : this.state.props.placeholder)}
                 </Text>
-              ), [this.isRTL?{flexDirection:'row', textAlign:'right'}:{}] )}
+              ), [{ flex: 1}, this.isRTL?{flexDirection:'row', textAlign:'right'}:{}] )}
               {(!props.readonly && props.datavalue &&
                 (<WmIcon iconclass="wi wi-clear"
                 styles={{color: this.styles.text.color, ...this.styles.clearIcon}}
@@ -545,23 +451,79 @@ private renderTime(props: WmDatetimeProps, is24Hour: boolean) {
               ))}
             </View>
           {
-            this.state.showDatePicker && (
-              Platform.OS === 'web' ? (
-                props.iswheelpicker ? (
-                  this.state.showDatePickerModal && (
-                     this.renderDate(props)
-                  )
-                ) : (
-                  this.renderWebWidget(props)
-                )
-              ) : (!props.iswheelpicker && Platform.OS === 'android' && this.renderNativeWidget(props))
+            this.state.showDatePicker
+            && ((Platform.OS === 'web' && this.renderWebWidget(props))
+              || (!props.iswheelpicker && Platform.OS === 'android' && this.renderNativeWidget(props))
               || (!props.iswheelpicker && Platform.OS === 'ios' && this.renderNativeIOSWidgetWithModal(props)))
           }
           {(Platform.OS !== 'web' && props.iswheelpicker && this.state.showDatePickerModal) && (
-            this.renderDate(props)
+            <WmDatePickerModal
+              isVisible={this.state.showDatePickerModal}
+              onClose={() => this.updateState({showDatePickerModal: false} as BaseDatetimeState)}
+              minDate={props.mindate}
+              maxDate={props.maxdate}
+              selectedDate={this.state.dateValue}
+              onSelect={(date: Date) => {
+                this.onDateChange(null as any, date);
+                this.updateState({
+                  isFocused: false,
+                  showDatePickerModal: false
+                } as BaseDatetimeState, () => {
+                  setTimeout(() => {
+                    this.onBlur();
+                  }, 10);
+
+                  // * showing time picker after selecting date in datetime mode
+                  if (this.state.props.mode === "datetime") {
+                    this.setState({
+                      showTimePickerModal: true,
+                    })
+                  }
+                });
+              }}
+              onCancel={() => {
+                // this.onDateChange(null as any, this.state.dateValue || undefined);
+                this.updateState({
+                  isFocused: false,
+                  showDatePickerModal: false
+                } as BaseDatetimeState, () => this.onBlur());
+              }}
+              dateheadertitle={props.dateheadertitle}
+              dateconfirmationtitle={props.dateconfirmationtitle}
+              datecanceltitle={props.datecanceltitle}
+            />
           )}
-          {(Platform.OS === 'web' && props.iswheelpicker && this.state.showTimePickerModal || Platform.OS == 'android' || Platform.OS == 'ios') && (
-            this.renderTime(props, is24Hour as any)
+          {(Platform.OS !== 'web' && props.iswheelpicker && this.state.showTimePickerModal) && (
+            <WmTimePickerModal
+              selectedDateTime={this.state.dateValue}
+              is24Hour={is24Hour}
+              isVisible={this.state.showTimePickerModal}
+              onClose={() => this.updateState({isFocused: false, showTimePickerModal: false} as BaseDatetimeState)}
+              onSelect={(time: Date) => {
+                this.onDateChange(null as any, time);
+                this.updateState({
+                  isFocused: false,
+                  showTimePickerModal: false
+                } as BaseDatetimeState, () =>   {
+                  setTimeout(() => {
+                    this.onBlur()
+                  }, 10);
+                });
+              }}
+              onCancel={() => {
+                // this.onDateChange(null as any, this.state.dateValue || undefined);
+                this.updateState({
+                  isFocused: false,
+                  showTimePickerModal: false
+                } as BaseDatetimeState, () => {
+                  this.onBlur();
+                  this.modes.shift();
+                });
+              }}
+              timeheadertitle={props.timeheadertitle}
+              timeconfirmationtitle={props.timeconfirmationtitle}
+              timecanceltitle={props.timecanceltitle}
+            />
           )}
         </View>
         ), this.styles.rootWrapper , this.handleLayout)

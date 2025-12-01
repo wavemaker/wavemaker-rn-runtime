@@ -10,7 +10,7 @@ import WmAnchor from '@wavemaker/app-rn-runtime/components/basic/anchor/anchor.c
 import WmPopoverProps from './popover.props';
 import { DEFAULT_CLASS, WmPopoverStyles } from './popover.styles';
 import WmContainer from '@wavemaker/app-rn-runtime/components/container/container.component';
-import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility'; 
+import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { ScrollView, GestureHandlerRootView } from 'react-native-gesture-handler';
 import WmIcon from '@wavemaker/app-rn-runtime/components/basic/icon/icon.component';
 import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
@@ -42,7 +42,7 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
     super(props, DEFAULT_CLASS, new WmPopoverProps(), new WmPopoverState());
 
     if (this.state.props.autoopen) {
-      this.showPopover(); 
+      this.showPopover();
     }
   }
 
@@ -70,7 +70,7 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
       }
     },
   });
-  
+
   getDefaultStyles() {
     const isActionSheet = this.state.props.type === 'action-sheet';
     return this.theme.getStyle(`${this.defaultClass} ${isActionSheet ? 'app-popover-action-sheet' : ''}`);
@@ -85,16 +85,16 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
         if (popoverwidth && isString(popoverwidth)) {
           popoverwidth = parseInt(popoverwidth);
         }
-        
+
         this.isRTL ? position.right = x : position.left = x;
-        
+
         if (x + popoverwidth > windowDimensions.width) {
           this.isRTL
             ? (position.right = x + width - popoverwidth)
-            : (position.left = x);
+            : (position.left = x + width - popoverwidth);
         }
-        const yOffset = Platform.OS == 'ios' ? 0 : (this?.insets?.top || 0);
-        position.top = y + height + yOffset;
+        const yOffset = Platform.OS == 'ios' ? (this?.insets?.top || 0) : 0;
+        position.top = y + height - yOffset;
         this.updateState({position: position} as WmPopoverState, callback);
       });
     } else if (callback) {
@@ -105,12 +105,12 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
 
   public renderPopoverContent (props : WmPopoverProps , styles : WmPopoverStyles, dimensions: any) {
     return (
-      <ScrollView style={props.type === "action-sheet" ? {dimensions} : this.theme.mergeStyle(styles.popover, dimensions)} 
+      <ScrollView style={props.type === "action-sheet" ? {dimensions} : this.theme.mergeStyle(styles.popover, dimensions)}
       onScroll={(event) => {this.notify('scroll', [event])}}
       scrollEventThrottle={48}
       accessible={props.type !== "dropdown"} accessibilityViewIsModal>
       {props.title ? (<Text style={styles.title}>{props.title}</Text>): null}
-      <TouchableOpacity 
+      <TouchableOpacity
       {...this.getTestPropsForAction('outercontent')}
       activeOpacity={1} onPress={() => {
         props.autoclose === 'always' && this.hide()
