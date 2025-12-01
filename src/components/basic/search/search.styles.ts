@@ -205,4 +205,20 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       borderBottomRightRadius: 4,
     }
   } as WmSearchStyles);
+
+  // In android textinput is not rendering when show prop is false initially
+  addStyle('hidden', '', {
+    text: {
+      minHeight: 56,
+      paddingTop: 8,
+      paddingBottom: 8,
+      paddingLeft: 24,
+      paddingRight: 14,
+      width: '100%',
+      borderWidth: 1,
+      borderRightWidth: 0,
+      borderTopLeftRadius: 28,
+      borderBottomLeftRadius: 28,
+    }
+  });
 });
