@@ -1,8 +1,9 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { Text, View, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { Text, View, ScrollView, TouchableOpacity, Image, BackHandler } from 'react-native';
 import {
   navigate,
   goBackRef,
+  getNavigationReady,
 } from '@wavemaker/app-rn-runtime/core/navigation.service';
 import { setStringAsync } from 'expo-clipboard';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
@@ -29,6 +30,17 @@ const Fallback = (props: FallbackProps) => {
   const [isCopied, setIsCopied] = useState(false);
   const appConfig = injector.get<AppConfig>('APP_CONFIG');
   const insets = useSafeAreaInsets();
+
+  useEffect(() => {
+  const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+    handleGoBack();
+    return true;
+  });
+
+  return () => {
+    subscription.remove();
+  };
+}, [resetErrorBoundary]);
 
   // Dynamic titles based on error type
   const getErrorTitle = () => {
@@ -205,7 +217,7 @@ Component Stack: ${info.componentStack}`;
               )}
             </View>
 
-            <View style={errorFallbackStyles.buttonContainer}>
+            {getNavigationReady() && <View style={errorFallbackStyles.buttonContainer}>
               <WmButton
                 caption="Go to Home"
                 onTap={handleGoHome}
@@ -216,7 +228,7 @@ Component Stack: ${info.componentStack}`;
                 onTap={handleGoBack}
                 classname="error-fallback-goback-btn"
               />
-            </View>
+            </View>}
           </View>
         );
       }}

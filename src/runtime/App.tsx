@@ -711,34 +711,6 @@ export default abstract class BaseApp extends React.Component implements Navigat
   }
 
   renderApp(commonPartial: React.ReactNode) {
-    // Check for global error first
-    if (this.globalError) {
-      return (
-        <SafeAreaProvider>
-          <SafeAreaInsetsContext.Consumer>
-            {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-              return (
-                <PaperProvider theme={this.paperTheme}>
-                  {this.getProviders(
-                    <ThemeProvider value={this.appConfig.theme}>
-                      <Fallback 
-                        error={this.globalError!.error}
-                        info={{ errorInfo: this.globalError!.errorInfo }}
-                        errorType={this.globalError!.errorType}
-                        resetErrorBoundary={() => {
-                          this.globalError = null;
-                          this.forceUpdate();
-                        }}
-                      />
-                    </ThemeProvider>
-                  )}
-                </PaperProvider>
-              );
-            }}
-          </SafeAreaInsetsContext.Consumer>
-        </SafeAreaProvider>
-      );
-    }
 
     this.autoUpdateVariables.forEach(value => this.Variables[value]?.invokeOnParamChange());
     const edgeToEdgeConfig = this.appConfig?.edgeToEdgeConfig;
@@ -784,6 +756,20 @@ export default abstract class BaseApp extends React.Component implements Navigat
                         {this.renderToasters()}
                         {this.renderDialogs()}
                         {this.renderDisplayManager()}
+                        {/* global error fallback */}
+                        {this.globalError && (
+                          <View 
+                            style={{position:'absolute',height:"100%",width:"100%",top:0,left:0,right:0,bottom:0,zIndex:999999,elevation: 999999}}>
+                             <Fallback
+                              error={this.globalError!.error}
+                              info={{errorInfo: this.globalError!.errorInfo}}
+                              errorType={this.globalError!.errorType}
+                              resetErrorBoundary={() => {
+                                this.globalError = null;
+                                this.forceUpdate();
+                                }}
+                              />
+                          </View>)}
                       </View>
                       {/* edge-to-edge app with statusbar blur */}
                       {isEdgeToEdgeApp && statusbarConfig?.type ==='blur' ? this.renderBlurView("top",insets,statusbarConfig) : null}
