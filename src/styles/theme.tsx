@@ -135,12 +135,15 @@ export class Theme {
                       ?? (ThemeVariables.INSTANCE as any)[camelCase(variableName.substring(2))]
                       ?? fallback;
                 }
+                if (isNil(resolvedValue)) {
+                    resolvedValue = "var-unresolved(" + variableName + ")";
+                }
                 val = val.replace(s, resolvedValue);
                 if (isNumber(resolvedValue)
                     && val.trim() === (resolvedValue + '')) {
                     val = resolvedValue;
                 } else {
-                val = this.replaceVariables(val, baseTokens, classNames, inheritedTokens);
+                    val = this.replaceVariables(val, baseTokens, classNames, inheritedTokens);
                 }
             });
         }
@@ -160,7 +163,12 @@ export class Theme {
     checkStyleProperties(name: string, value : any) {
         if (isObject(value)) {
             Object.keys(value).map((k) => this.checkStyleProperties(k, (value as any)[k]));
-        } else if(name && !(isString(value) && value.startsWith('calc(')) && !isValidStyleProp(name, value)) {
+        } else if(name 
+            && !name.startsWith('--')
+            && !(isString(value) && 
+                (value.startsWith('calc(') 
+                || value.includes('var(')))
+            && !isValidStyleProp(name, value)) {
             console.log(
                 `%cInvalid Style property in ${this.name}: ${getErrorMessage(name, value)}`,
                 'background-color: #FF0000;font-weight: bold; color: #fff'
@@ -270,9 +278,6 @@ export class Theme {
                 if (k.startsWith('--')) {
                     let v = resolveStyle((style as any)[k], resolvedTokens);
                     resolvedTokens[k] = v;
-                    const variableName = k.substring(2);
-                    (ThemeVariables.INSTANCE as any)[variableName] = v;
-                    (ThemeVariables.INSTANCE as any)[camelCase(variableName)] = v;
                 }
             });
 
@@ -287,6 +292,12 @@ export class Theme {
                 }
             });
         }
+        // remove unresolved variables
+        Object.keys(style).forEach(k => {
+            if (style[k] && isString(style[k]) && style[k].includes('var-unresolved(')) {
+                delete style[k];
+            }
+        });
         if (!isNil(style['shadowRadius'])) {
             if (style['shadowRadius'] <= 0) {
                 style['shadowColor'] = 'transparent';

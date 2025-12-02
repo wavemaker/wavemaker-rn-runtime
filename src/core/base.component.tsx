@@ -664,10 +664,20 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                 </TextIdPrefixConsumer>)}}
         </TappableContext.Consumer>); 
     }
+
+    private getLocaleStyle() {
+        const selectedLocale = this.i18nService.getSelectedLocale();
+        const baseLocaleStyle = this.theme.getStyle('app-' + selectedLocale);
+        delete baseLocaleStyle.root;
+        delete baseLocaleStyle.text;
+        const widgetLocaleStyle = this.theme.getStyle(this.defaultClass + '-' + selectedLocale);
+        delete widgetLocaleStyle.root;
+        delete widgetLocaleStyle.text;
+        return {text: {...baseLocaleStyle, ...widgetLocaleStyle}};
+    }
     
     public render(): ReactNode {
         const props = this.state.props;
-        const selectedLocale = this.i18nService.getSelectedLocale();
         return this.getDependenciesFromContext(() => {
             WIDGET_LOGGER.info(() => `${this.props.name || this.constructor.name} is rendering.`);
             this._showView = this._showView || this.showView();
@@ -680,8 +690,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             const classname = this.getStyleClassName();
             this.calcStyles =  this.theme.mergeStyle(
                 this.getDefaultStyles(),
-                {text: this.theme.getStyle('app-' + selectedLocale)},
-                {text: this.theme.getStyle(this.defaultClass + '-' + selectedLocale)},
+                this.getLocaleStyle(),
                 props.disabled ? this.theme.getStyle(this.defaultClass + '-disabled') : null,
                 this.isRTL ? this.theme.getStyle(this.defaultClass + '-rtl') : null,
                 classname && this.theme.getStyle(classname),
