@@ -1,6 +1,6 @@
 
 import React from "react";
-import { View, ViewStyle, Animated } from "react-native";
+import { View, ViewStyle, Animated, Keyboard, TextInput, findNodeHandle, GestureResponderEvent } from "react-native";
 import { Theme, ThemeProvider } from "../styles/theme";
 
 const FixedViewContext = React.createContext<FixedViewContainer>(null as any);
@@ -29,6 +29,28 @@ export class FixedView extends React.Component<FixedViewProps> {
         super(props);
     }
 
+    /**
+     * 
+     * Capture the touch before it reaches child Touchables
+     */
+    handleStartShouldSetResponderCapture = (event: GestureResponderEvent) => {
+        const textInputState = TextInput.State as any;
+        const focusedInput = textInputState?.currentlyFocusedInput ? textInputState.currentlyFocusedInput() : null;
+        const focusedHandle = focusedInput
+            ? findNodeHandle(focusedInput)
+            : textInputState?.currentlyFocusedInput
+                ? textInputState.currentlyFocusedInput()
+                : null;
+
+        if (focusedHandle && event?.nativeEvent?.target === focusedHandle) {
+            // Should not dismiss keyboard if the user presses on the same text input that is already focused
+            return false;
+        }
+
+        Keyboard.dismiss();
+        return false; // let the touch reach the child Touchables
+    };
+
     componentWillUnmount() {
         this.container.remove(this);
     }
@@ -45,6 +67,7 @@ export class FixedView extends React.Component<FixedViewProps> {
                                 {position: 'absolute'},
                                 this.props.style]}
                                 testID={`${this.props.name}-fixed-view`}
+                                onStartShouldSetResponderCapture={this.handleStartShouldSetResponderCapture}
                             >
                                 {this.props.children}
                             </WrapperView>

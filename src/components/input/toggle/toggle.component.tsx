@@ -54,21 +54,31 @@ export default class WmToggle extends BaseComponent<WmToggleProps, WmToggleState
     this.validate(value);
     this.updateState({ isSwitchOn: value } as WmToggleState);
     const dataValue = value === true ? this.state.props.checkedvalue : this.state.props.uncheckedvalue;
+    
+    // Convert to number and use || to fallback for empty string, 0, null, undefined, NaN
+    const handlesizeon = Number(this.state.props.handlesizeon) || 1.5;
+    const handlesizeoff = Number(this.state.props.handlesizeoff) || 1;
+    const handlesizebounce = Number(this.state.props.handlesizebounce) || 1.6;
+    const bounceduration = Number(this.state.props.bounceduration) || 300;
+    const slideduration = Number(this.state.props.slideduration) || 300;
+    
+    const finalScale = value ? handlesizeon : handlesizeoff;
+    
     Animated.sequence([
       Animated.timing(this.scaleValue, {
-        toValue: 1.6,
-        duration: 300,
+        toValue: handlesizebounce,
+        duration: bounceduration,
         useNativeDriver: true,
       }),
       Animated.timing(this.animationValue, {
         toValue: value ? 1 : 0,
-        duration: 300,
+        duration: slideduration,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
     ]).start(() => {
       Animated.timing(this.scaleValue, {
-        toValue: value ? 1.5 : 1,
+        toValue: finalScale,
         duration: 0,
         useNativeDriver: true,
       }).start();
