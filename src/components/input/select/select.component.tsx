@@ -60,7 +60,7 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
       }
   }
 
-  private computePosition = (e: LayoutChangeEvent) => {
+  private computePosition = () => {
     const position = {} as PopoverPosition;
       const windowDimensions = Dimensions.get('window');
       this.view.measure((x, y, width, height, px, py) => {
@@ -103,6 +103,8 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
   }
 
   public showPopover = () => {
+    let isDropdown = this.state.props.classname?.includes('select-dropdown');
+     isDropdown ? this.computePosition() : ()=>{}
       this.updateState({ isOpened: true } as WmSelectState);
   };
 
@@ -228,7 +230,6 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
     return (
       <View 
         onLayout={(event) => {
-          isDropdown ? this.computePosition(event) : ()=>{}
           this.handleLayout(event)
         }}
         style={[this.styles.rootWrapper]}
