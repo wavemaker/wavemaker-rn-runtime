@@ -157,23 +157,10 @@ export default class WmTabheader extends BaseComponent<WmTabheaderProps, WmTabhe
     )
   }
 
-  renderWidget(props: WmTabheaderProps) {
-    this.setPosition();
+  public renderHeaderContent(props: WmTabheaderProps){
     const arrowIndicator = this.styles.arrowIndicator as any;
     return (
-      <View 
-        style={{overflow: 'hidden', zIndex: 16}}
-        {...this.getTestProps('tabheader')}
-        onLayout={(event) => this.handleLayout(event)}
-      >
-      <ScrollView
-        ref={this.listRef}
-        horizontal={true}
-        onLayout={this.setHeaderPanelPositon.bind(this)}
-        showsHorizontalScrollIndicator={false}
-        scrollEnabled={props.shouldScroll}
-      >
-      <View>
+    <View>
         <View style={this.styles.root}>
           {this._background}
           {props.data.map((header ,i) => {
@@ -239,8 +226,31 @@ export default class WmTabheader extends BaseComponent<WmTabheaderProps, WmTabhe
             <View style={this.styles.arrowIndicatorDot}></View>
           </Animated.View>
         </Animated.View>
-        </View>
-      </ScrollView>
+        </View>)
+  }
+  
+  renderWidget(props: WmTabheaderProps) {
+    this.setPosition();
+    return (
+      <View 
+        style={{overflow: 'hidden', zIndex: 16}}
+        {...this.getTestProps('tabheader')}
+        onLayout={(event) => this.handleLayout(event)}
+      >
+     {props.shouldScroll ?
+      <ScrollView
+        ref={this.listRef}
+        horizontal={true}
+        onLayout={this.setHeaderPanelPositon.bind(this)}
+        contentContainerStyle={{width: '100%'}}
+        showsHorizontalScrollIndicator={false}
+        scrollEnabled={props.shouldScroll}
+      >
+     {this.renderHeaderContent(props)}
+      </ScrollView> : <>
+      {this.renderHeaderContent(props)}
+      </>
+      }
       </View>
     );
   }
