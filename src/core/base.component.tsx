@@ -367,6 +367,9 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         }
     }
     
+    console.error(`[INVOKE-DEBUG] No callback for ${eventName}`);
+    return undefined;
+}
     showView() {
         return this.isVisible();
     }
