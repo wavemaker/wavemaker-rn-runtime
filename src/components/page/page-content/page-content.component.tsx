@@ -112,9 +112,7 @@ export default class WmPageContent extends BaseComponent<WmPageContentProps, WmP
     // Show offline banner when not connected (skip in web preview)
     if (!isWebPreviewMode() && !props.isconnected) {
       return (
-        <WmOfflineBanner onRetry={() => {
-          this.notify('retry', []);
-        }} />
+        <WmOfflineBanner message="No Internet Connection" />
       );
     }
 
