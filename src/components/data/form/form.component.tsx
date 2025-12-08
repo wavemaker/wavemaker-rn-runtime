@@ -339,15 +339,16 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
     }
     if (this.props.onBeforesubmit) {
         try {
+            let result;
             if (this.props.enableAsyncCallbacks) {
-               await this.invokeEventCallbackAsync('onBeforesubmit', [null, this.proxy, formData]);
-               // Only for async - get updated data after async operations
-               const updatedData = cloneDeep(this.state.props.dataoutput || this.formdataoutput);
-               if (updatedData) {
-                   Object.assign(formData, updatedData);
-               }
+                result = await this.invokeEventCallbackAsync('onBeforesubmit', [null, this.proxy, formData]);
             } else {
-               this.invokeEventCallback('onBeforesubmit', [null, this.proxy, formData]);
+                result = this.invokeEventCallback('onBeforesubmit', [null, this.proxy, formData]);
+            }
+            // Get updated form data after async operations
+            const updatedData = cloneDeep(this.state.props.dataoutput || this.formdataoutput);
+            if (updatedData) {
+                Object.assign(formData, updatedData);
             }
         } catch (error) {
             return false;
