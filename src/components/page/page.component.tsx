@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanResponder, ScrollView, View, NativeSyntheticEvent,  NativeScrollEvent ,StatusBar, Platform, Alert} from 'react-native';
+import { PanResponder, ScrollView, View, NativeSyntheticEvent,  NativeScrollEvent ,StatusBar, Platform} from 'react-native';
 
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import WmPageProps from './page.props';
@@ -22,7 +22,8 @@ export class WmPageState extends BaseComponentState<WmPageProps> {
 export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPageStyles> {
   private appConfig = injector.get<AppConfig>('APP_CONFIG');
   private _unsubscribeNetworkState: any;
-  private _networkMonitoringActive: any;
+  private _unsubscribeNetworkError: any;
+
   panResponder = PanResponder.create({
     onStartShouldSetPanResponderCapture: (e) => {
       this.notify('globaltouch', [e]);
@@ -41,10 +42,9 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
   componentDidMount() {
     super.componentDidMount();
     this.setNavigationBarColor();
-  }
-
-  componentWillUnmount() {
-    super.componentWillUnmount();
+    if(this.props.showOfflineBanner) {
+      this.setupNetworkMonitoring();
+    }
   }
 
   componentDidUpdate(prevProps: WmPageProps, prevState: WmPageState) {
@@ -54,40 +54,19 @@ export default class WmPage extends BaseComponent<WmPageProps, WmPageState, WmPa
     }
   }
 
-  public pageFocus(): void {
-    Alert.alert('startNetworkMonitoring got called!');
-    if (this._networkMonitoringActive || !this.props.showOfflineBanner) {
-      return;
-    }
-    this._networkMonitoringActive = true;
-    
-    this._unsubscribeNetworkState = NetworkService.notifier.subscribe('onNetworkStateChange', (networkState: any) => {
+  private setupNetworkMonitoring(): void {
+    this.cleanup.push(NetworkService.notifier.subscribe('onNetworkStateChange', (networkState: any) => {
       const connected = networkState.isConnected && networkState.isNetworkAvailable;
       if (this.state.isConnected !== connected) {
           this.setState({ ...this.state, isConnected: connected } as WmPageState);
       }
-    });
-    
-    // Do the initial check for network state. The above subscribe listener will not be called in this case.
+   })); 
     const currentState = NetworkService.getState();
     if (currentState) {
         const connected = currentState.isConnected && currentState.isNetworkAvailable;
         this.setState({ ...this.state, isConnected: connected } as WmPageState);
     }
-  }
-
-  public pageBlur(): void {
-    Alert.alert('startNetworkMonitoring got stopped!');
-    if (!this._networkMonitoringActive) {
-      return;
-    }
-    this._networkMonitoringActive = false;
-    
-    if (this._unsubscribeNetworkState) {
-      this._unsubscribeNetworkState();
-      this._unsubscribeNetworkState = null;
-    }
-  }
+}
 
   setNavigationBarColor() {
     const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
