@@ -13,8 +13,6 @@ import BaseFragment, { FragmentProps, FragmentState } from './base-fragment.comp
 import { Watcher } from './watcher';
 import { setCurrentPageInAppLayout } from '../core/utils';
 import { ScreenCaptureProtectionConsumer, ScreenCaptureProtectionContextType } from '../core/screen-capture-protection.service';
-import { Alert } from 'react-native';
-
 declare const window: any;
 
 export interface PageProps extends FragmentProps {
@@ -34,6 +32,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     private drawerContent = null as React.ReactNode;
     private drawerType = '';
     private screenCaptureContext: ScreenCaptureProtectionContextType | null = null;
+    private pageWidget: WmPage | null = null;
 
     constructor(props: PageProps) {
       super(props);
@@ -60,18 +59,20 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       }
 
       setCurrentPageInAppLayout(props.route.name);
+      
     }
 
     onComponentInit(w: BaseComponent<any, any, any>) {
       super.onComponentInit(w);
       if (w instanceof WmPage) {
         this.targetWidget = w;
+        this.pageWidget = w;
         const props = w.props as any;
         this.cache = !(props.cache === false);
         this.refreshdataonattach = !(props.refreshdataonattach === false);
       }
-    }
-
+    }   
+    
     toggleDrawer() {
       (this.props as PageProps).navigation.toggleDrawer();
     }
@@ -106,6 +107,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     }
 
     onFragmentReady() {
+
       return super.onFragmentReady().then(() => {
         this.onContentReady();
         this.App.triggerPageReady(this.pageName, this.proxy as BasePage);
@@ -121,13 +123,31 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
           if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
             this.screenCaptureContext.enableProtection();
           }
+          if (this.pageWidget) {
+            this.pageWidget.pageFocus();
+          }
         }));
         
         this.cleanup.push((this.props as PageProps).navigation.addListener('blur', () => {
           if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
             this.screenCaptureContext.disableProtection();
           }
+          if (this.pageWidget) {
+            this.pageWidget.pageBlur();
+          }
         }));
+
+        // Manually trigger focus logic for initial mount.
+        // React Navigation's focus event may have already fired before listener registration
+        const navigation = (this.props as PageProps).navigation;
+        if (navigation.isFocused && navigation.isFocused()) {
+          if (this.screenCaptureContext && this.appConfig.screenCaptureProtection?.enabled) {
+            this.screenCaptureContext.enableProtection();
+          }
+          if (this.pageWidget) {
+            this.pageWidget.pageFocus();
+          }
+        }
       });
     }
 
@@ -138,9 +158,19 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
 
     async canNavigate (currentPage: string, nextPage: string) {
       let navigate = true;
-      navigate = await this.onBeforePageLeave(currentPage, nextPage);
+      //added try-catch to catch any errors in the callback fn and propogate it to global error handler.
+      try {
+        navigate = await this.onBeforePageLeave(currentPage, nextPage);
+      } catch (e) {
+        this.App.handleCallbackError(e, `Error in page-level onBeforePageLeave callback`);
+      }
+      
       if(navigate !== false){
-        navigate = await this.App.onBeforePageLeave(currentPage, nextPage);
+        try {
+          navigate = await this.App.onBeforePageLeave(currentPage, nextPage);
+        } catch (e) {
+          this.App.handleCallbackError(e, `Error in app-level onBeforePageLeave callback`);
+        }
       }
 
       if(navigate !== false) navigate = true;
@@ -244,6 +274,10 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
       const pageName = this.pageName;
       const possibleLinks = [pageName, '#' + pageName, '#/' + pageName];
       return links && links.find(l => possibleLinks.includes(l));
+    }
+
+    async onNetworkRetry() {
+      this.invokeStartUpVariablesAndActions();
     }
 
     abstract renderPage(): ReactNode;

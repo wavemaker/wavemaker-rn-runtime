@@ -78,27 +78,46 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const baseStyle = this.styles.root || {};
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
-
-    console.log({height, width});
+    const isRow = this.props?.direction === "row";
 
     if (height === 'fill') {
-      dimensionStyle.flexGrow = 1;
-      // dimensionStyle.flexShrink = 1;
+      if (isRow) {
+        dimensionStyle.alignSelf = 'stretch';        
+      } else {
+        dimensionStyle.flexGrow = 1;                 
+      }
       dimensionStyle.height = undefined;
-    } else if (height === 'hug') {
-      dimensionStyle.flexGrow = 0;
+    } 
+    else if (height === 'hug') {
+      if (isRow) {
+        dimensionStyle.alignSelf = 'flex-start';     
+      } else {
+        dimensionStyle.flexGrow = 0;                 
+      }
       dimensionStyle.height = undefined;
-    } else if (height) {
+    }
+    else if (height) {
       const num = (typeof height === 'string' && height.endsWith('%')) ? height : parseFloat(height);
       dimensionStyle.height = (isNaN(num as number) ? height : num) as DimensionValue;
     }
 
     if (width === 'fill') {
-      dimensionStyle.alignSelf = 'stretch';
+      if (isRow) {
+        dimensionStyle.width = '100%';               
+      } else {
+        dimensionStyle.alignSelf = 'stretch';       
+        dimensionStyle.width = undefined;
+      }
+    } 
+    else if (width === 'hug') {
+      if (isRow) {
+        dimensionStyle.flexGrow = 0;                 
+      } else {
+        dimensionStyle.alignSelf = 'flex-start';     
+      }
       dimensionStyle.width = undefined;
-    } else if (width === 'hug') {
-      dimensionStyle.width = undefined;
-    } else if (width) {
+    }
+    else if (width) {
       const num = (typeof width === 'string' && width.endsWith('%')) ? width : parseFloat(width);
       dimensionStyle.width = (isNaN(num as number) ? width : num) as DimensionValue;
     }
@@ -204,19 +223,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       return null;
   }
 
-    getFlexUtilityStyles() {
-      return {
-        flexDirection: this.styles.root.flexDirection,
-        justifyContent: this.styles.root.justifyContent,
-        alignContent: this.styles.root.alignContent,
-        alignItems: this.styles.root.alignItems,
-        alignSelf: this.styles.root.alignSelf,
-        flexShrink: this.styles.root.flexShrink,
-        flexGrow: this.styles.root.flexGrow,
-        flexWrap: this.styles.root.flexWrap,
-        textAlign: this.styles.root.textAlign,
-      };
-    }
   public getStickyHeaderTranslateY(){
     const isEdgeToEdgeApp = !!this.appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
     this.containerRef?.current?.measure((_x = 0, _y = 0, _width = 0, _height = 0, px = 0, py = 0)=>{
@@ -315,9 +321,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
                 {props.sticky ? (
                   this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
                 ) : !props.scrollable ? (
-                  <View style={[{
-                    flexDirection: 'column'}, 
-                    this.getFlexUtilityStyles(), 
+                  <View style={[
                     dimensions as ViewStyle, 
                     this.styles.content,
                     autoLayoutStyle]}>

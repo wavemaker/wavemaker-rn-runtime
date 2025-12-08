@@ -21,6 +21,7 @@ import { TextIdPrefixConsumer } from './testid.provider';
 import { isScreenReaderEnabled } from './accessibility';
 import { Tappable, TappableContext } from './tappable.component';
 import { WmComponentNode } from './wm-component-tree';
+import AppConfig from './AppConfig';
 
 export const WIDGET_LOGGER = ROOT_LOGGER.extend('widget');
 
@@ -351,16 +352,21 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     invokeEventCallback(eventName: string, args: any[]) {
         //@ts-ignore
         const callBack: Function = this.props[eventName];
+        const appConfig = injector.get<AppConfig>('APP_CONFIG');
+
         args = args && args.map(a => (a === this) ? this.proxy : a)
         if (callBack) {
             try {
               return callBack.apply(this.proxy, args);
             } catch(e) {
                 console.error(e);
+                if(appConfig?.preferences?.enableGlobalErrorHandler !== false){
+                    throw e; // Re-throwing error to let ErrorBoundary or Global Handler catch it
+                }
             }
         }
     }
-
+    
     showView() {
         return this.isVisible();
     }
@@ -697,8 +703,8 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
              if (classname && this.childComponentStyleKeys.length > 0) {
                 const customStyles = this.theme.getStyle(classname);
                 this.childComponentStyleKeys.forEach(key => {
-                    if (customStyles && this.styles && this.styles[key]) {
-                        (this.styles as any)[key] = this.theme.mergeStyle(this.styles[key], customStyles);
+                    if (customStyles && this.calcStyles && (this.calcStyles as any)[key]) {
+                        (this.calcStyles as any)[key] = this.theme.mergeStyle((this.calcStyles as any)[key], customStyles);
                     }
                 });
             }

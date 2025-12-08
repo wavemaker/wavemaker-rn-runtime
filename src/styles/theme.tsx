@@ -144,6 +144,9 @@ export class Theme {
                 }
             });
         }
+        if(isString(val) && val.match(/^-?\d+(\.\d+)?$/)) {
+            return parseFloat(val);
+        }
         return val;
     }
 
@@ -295,17 +298,17 @@ export class Theme {
             }
         }
         if (!isNil(style['margin'])) {
-            style['marginLeft'] = style['marginLeft'] || style['margin'];
-            style['marginRight'] = style['marginRight'] || style['margin'];
-            style['marginTop'] = style['marginTop'] || style['margin'];
-            style['marginBottom'] = style['marginBottom'] || style['margin'];
+            style['marginLeft'] = style['marginLeft'] ?? style['margin'];
+            style['marginRight'] = style['marginRight'] ?? style['margin'];
+            style['marginTop'] = style['marginTop'] ?? style['margin'];
+            style['marginBottom'] = style['marginBottom'] ?? style['margin'];
             delete style['margin'];
         }
         if (!isNil(style['padding'])) {
-            style['paddingLeft'] = style['paddingLeft'] || style['padding'];
-            style['paddingRight'] = style['paddingRight'] || style['padding'];
-            style['paddingTop'] = style['paddingTop'] || style['padding'];
-            style['paddingBottom'] = style['paddingBottom'] || style['padding'];
+            style['paddingLeft'] = style['paddingLeft'] ?? style['padding'];
+            style['paddingRight'] = style['paddingRight'] ?? style['padding'];
+            style['paddingTop'] = style['paddingTop'] ?? style['padding'];
+            style['paddingBottom'] = style['paddingBottom'] ?? style['padding'];
             delete style['padding'];
         }
         if (this.revertLayoutToExpo50 && !isNil(style['flexDirection']) && style['flexDirection'] === 'row-reverse') {
@@ -340,6 +343,9 @@ export class Theme {
                   }
                 }
               }
+        }
+        if (!isNil(style['color']) && style['color'] === 'transparent') {
+            style['color'] = 'rgba(255, 255, 255, 0)'
         }
         if (!isNil(style['color']) && style['color'] === 'transparent') {
             style['color'] = 'rgba(255, 255, 255, 0)'

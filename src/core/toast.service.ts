@@ -15,6 +15,7 @@ export interface ToastOptions {
     showclosebutton?: boolean;
     closeiconclass?: string;
     closeToast?: () => void;
+    messageiconclass?: string;
 }
 
 export interface ToastService {
