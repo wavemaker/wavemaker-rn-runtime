@@ -6,5 +6,4 @@ export default class WmPageProps extends BaseProps{
   statusbarstyle:'default'|'dark-content'|'light-content' = 'default';
   navigationbarstyle:'dark'|'light' = "light";
   showOfflineBanner:boolean = false;
-  networkerrorinparent:boolean = false
 }

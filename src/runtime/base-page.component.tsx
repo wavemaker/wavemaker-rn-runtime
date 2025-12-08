@@ -124,6 +124,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
             this.screenCaptureContext.enableProtection();
           }
           if (this.pageWidget) {
+            Alert.alert('Alert on base page focus ');
             this.pageWidget.pageFocus();
           }
         }));
@@ -145,6 +146,7 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
             this.screenCaptureContext.enableProtection();
           }
           if (this.pageWidget) {
+            Alert.alert('Alert on initial page mount (manual trigger)');
             this.pageWidget.pageFocus();
           }
         }
@@ -277,7 +279,9 @@ export default abstract class BasePage extends BaseFragment<PageProps, PageState
     }
 
     async onNetworkRetry() {
-      this.invokeStartUpVariablesAndActions();
+      if(this.startUpVariablesError) {
+        this.invokeStartUpVariablesAndActions();
+      } 
     }
 
     abstract renderPage(): ReactNode;

@@ -8,8 +8,6 @@ import WmButton from '@wavemaker/app-rn-runtime/components/basic/button/button.c
 import { BaseComponent, BaseComponentState, BaseProps } from '@wavemaker/app-rn-runtime/core/base.component';
 import WmOfflineBannerProps from './offline-banner.props';
 import { DEFAULT_CLASS, WmOfflineBannerStyles } from './offline-banner.styles';
-import {  SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 
 class WMOfflineBannerState extends BaseComponentState<WmOfflineBannerProps> {}
 
@@ -23,50 +21,34 @@ class OfflineBanner extends BaseComponent<WmOfflineBannerProps, WMOfflineBannerS
     const appConfig = injector.get<AppConfig>('APP_CONFIG');
     const appLocale = appConfig?.appLocale?.messages || {};
 
-    return  <SafeAreaInsetsContext.Consumer>
-      {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-      return (
-        <View
-        style={[
-          { paddingTop: insets?.top, paddingBottom: insets?.bottom },
-          this.styles.root,
-        ]}
-        {...getAccessibilityProps(AccessibilityWidgetType.OFFLINE_BANNER, {
-          accessibilitylabel: 'You are currently offline',
-          hint: 'Connection status notification'
-        })}
-      >
-      <View style={this.styles.infoContainer}>
-
-      <View style={this.styles.imageContainer}>
+    return  <View style={this.styles.root}>
+    <View style={this.styles.imageContainer}>
       <WmPicture
          picturesource={appConfig?.preferences?.offlineImage}
          resizemode="contain"
          name="offline_picture"
-         classname='offline-banner-image'
+         styles={this.styles.picture}
          />
-      </View>
-      <View style={this.styles.textContainer}>
+    </View>
+    <View style={this.styles.textContainer}>
       <WmLabel
         caption={appLocale.LABEL_OFFLINE_TITLE || appConfig?.preferences?.offlineTitle || 'No Internet connection'}
-        classname='offline-banner-message'
+        styles={this.styles.message}
         />
       <WmLabel
         caption={appLocale.MESSAGE_OFFLINE_DESCRIPTION || appConfig?.preferences?.offlineMessage || 'You appear to be offline. Please check your internet connection.'}
-        classname='offline-banner-description'
+        styles={this.styles.subtitle}
         />
-      </View>
-      </View>
-      <WmButton
-        caption={appLocale.LABEL_OFFLINE_RETRY || appConfig?.preferences?.offlineRetry || 'Try Again'}
-      classname={"offline-banner-retry-button"}
+    </View>
+    <WmButton
+      caption={appLocale.LABEL_OFFLINE_RETRY || appConfig?.preferences?.offlineRetry || 'Try Again'}
+      styles={this.styles.retryButton}
       onTap={() => {
         props.onRetry();
-       }}
-     />
-     </View> )
-    }}
-    </SafeAreaInsetsContext.Consumer>
+      }}
+    />
+  </View>
+     
   }
 };
 
