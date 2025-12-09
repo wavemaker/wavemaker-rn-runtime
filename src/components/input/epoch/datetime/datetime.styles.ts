@@ -49,8 +49,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         },
         container: {
             flexDirection: 'row',
-            alignItems: 'center',
-            gap:10
+            alignItems: 'center'
         },
         text: {
             fontSize: 16,
@@ -61,7 +60,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
                 alignSelf: 'center'
             },
             icon: {
-                fontSize: 20
+                fontSize: 24
             }
         },
         clearIcon:  {
@@ -93,7 +92,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
             borderRadius: 28
         },
         actionWrapper: {
-            flexDirection: 'row-reverse', 
+            flexDirection: 'row-reverse',
             marginRight: 20,
         },
         selectBtn: {
@@ -113,7 +112,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
               height: 16,
               borderRadius: 4,
               marginRight:16,
-              width:'80%' 
+              width:'80%'
             },
             icon:{
                 width:32,
@@ -124,17 +123,17 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     }) as any as WmDatetimeStyles;
 
     addStyle(DEFAULT_CLASS, '', defaultStyles);
-    
+
     // Add horizontal form input styles for horizontal form field layouts - positioned early to avoid overriding more specific styles
     addStyle('form-datetime-input-horizontal', '', {
       root: {
         flex: 1,
         minWidth: 0, // Allow shrinking below intrinsic content size if needed
-        maxWidth: '100%'  
+        maxWidth: '100%'
       },
       text: {}
     } as BaseStyles);
-    
+
     // Timestamp widgets use the datetime component but have their own widget type
     addStyle('form-timestamp-input-horizontal', '', {
       root: {
@@ -155,7 +154,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         },
         text: {}
     } as BaseStyles);
-    
+
     addStyle(DEFAULT_CLASS + '-disabled', '', {
         root : {
         backgroundColor: themeVariables.inputDisabledBgColor

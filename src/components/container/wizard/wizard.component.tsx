@@ -292,7 +292,7 @@ export default class WmWizard extends BaseComponent<WmWizardProps, WmWizardState
               </View> : 
               <WmLabel showskeleton={true} styles={{root: {...this.getStepStyle(index)[0]}}}/>
             }
-            {(isActiveStep) &&
+            {(isActiveStep || this.state.props.showalltitles) &&
               <View style={this.styles.stepTitleWrapper}>
                 <Text style={this.styles.stepTitle} {...this.getTestPropsForLabel('step' + (index + 1) + '_title')}>
                   {item.state.props.title || 'Step Title'}
@@ -480,7 +480,7 @@ export default class WmWizard extends BaseComponent<WmWizardProps, WmWizardState
         <View style={[this.styles.wizardFooter,
           {flexDirection: props.actionsalignment === 'right' ? 'row-reverse': 'row'}]}>
           {(this.state.currentStep) === this.lastStepIndex() && activeStep.state.props.showdone &&
-            <WmButton iconclass={this.props.donebtniconclass} styles={merge({}, this.styles.wizardActions, this.theme.getStyle('btn-default'), this.styles.doneButton)}
+            <WmButton iconclass={props.donebtniconclass} styles={merge({}, this.styles.wizardActions, this.theme.getStyle('btn-default'), this.styles.doneButton)}
               id = {this.getTestId('donebtn')} caption={props.donebtnlabel} onTap={this.done.bind(this)} disabled={activeStep.state.props.disabledone}></WmButton>
           }
           {(this.state.currentStep) < this.lastStepIndex() && activeStep.state.props.shownext &&

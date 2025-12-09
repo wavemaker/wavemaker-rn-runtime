@@ -13,7 +13,9 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     const defaultStyles: WmContainerStyles = defineStyles({
         root: {},
         text: {},
-        content: {},
+        content: {
+            flexDirection: 'column'
+        },
         skeleton: {
             root: {
                 borderColor: 'transparent',

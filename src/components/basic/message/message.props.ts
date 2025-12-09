@@ -14,4 +14,5 @@ export default class WmMessageProps extends BaseProps {
   accessibilityrole?: AccessibilityRole = 'alert';
   onClose?: () => void;
   closeiconclass?: string = 'wi wi-close';
+  messageiconclass?: string = '';
 }
