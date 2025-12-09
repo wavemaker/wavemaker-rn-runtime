@@ -20,7 +20,15 @@ export type WmCalendarStyles = BaseStyles & {
     prevYearBtn: WmIconStyles,
     nextYearBtn: WmIconStyles,
     selectedDay: AllStyle,
-    selectedDayText: AllStyle
+    selectedDayText: AllStyle,
+    disabledDay: AllStyle,
+    disabledDayText: AllStyle,
+    rangeStartDay: AllStyle,
+    rangeEndDay: AllStyle,
+    rangeMiddleDay: AllStyle,
+    rangeStartDayText: AllStyle,
+    rangeEndDayText: AllStyle,
+    rangeMiddleDayText: AllStyle,
     eventDay1: AllStyle,
     eventDay2: AllStyle,
     eventDay3: AllStyle,
@@ -42,7 +50,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         calendar : {
             backgroundColor: themeVariables.calendarBgColor,
             borderColor: themeVariables.calendarHeaderBgColor,
-            borderWidth: 1,
+            // borderWidth: 1,
             borderStyle: 'solid',
             marginTop: 0,   
             paddingTop: 0,
@@ -80,14 +88,16 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         dayWrapper: {
             backgroundColor: themeVariables.calendarBgColor,
             borderColor: 'transparent',
-            width: 38,
-            height: 38,
-            borderRadius: 26
+            flex: 1,
+            aspectRatio: 1,
+            // minWidth: 36,
+            // maxWidth: 50,
+            borderRadius: 999
         },
         notDayOfCurrentMonth: {
             color: themeVariables.calendarNotCurrentMonthDateColor,
             fontWeight: 'normal',
-            opacity: 0
+            opacity: 0.5
         },
         monthText: {
             fontWeight: '500',
@@ -122,6 +132,52 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
             backgroundColor: themeVariables.calendarSelectedDayBgColor,
             color: themeVariables.calendarSelectedDayTextColor,
             fontWeight: 'bold'
+        },
+        disabledDay: {
+            backgroundColor: themeVariables.calendarBgColor,
+            opacity: 0.3
+        },
+        disabledDayText: {
+            color: themeVariables.calendarDateColor,
+            opacity: 0.3,
+            textDecorationLine: 'line-through'
+        },
+        rangeStartDay: {
+            backgroundColor: themeVariables.calendarSelectedDayBgColor,
+            borderTopLeftRadius: 999,
+            borderBottomLeftRadius: 999,
+            borderTopRightRadius: 0,
+            borderBottomRightRadius: 0,
+            marginRight: 0
+        },
+        rangeEndDay: {
+            backgroundColor: themeVariables.calendarSelectedDayBgColor,
+            borderTopLeftRadius: 0,
+            borderBottomLeftRadius: 0,
+            borderTopRightRadius: 999,
+            borderBottomRightRadius: 999,
+            marginLeft: 0
+        },
+        rangeMiddleDay: {
+            backgroundColor: themeVariables.calendarSelectedDayBgColor,
+            opacity: 0.5,
+            borderRadius: 0
+        },
+        rangeStartDayText: {
+            backgroundColor: themeVariables.calendarSelectedDayBgColor,
+            color: themeVariables.calendarSelectedDayTextColor,
+            fontWeight: 'bold'
+        },
+        rangeEndDayText: {
+            backgroundColor: themeVariables.calendarSelectedDayBgColor,
+            color: themeVariables.calendarSelectedDayTextColor,
+            fontWeight: 'bold'
+        },
+        rangeMiddleDayText: {
+            // opacity: 0.5,
+            backgroundColor: "rgba(255,255,255,0)",
+            color: themeVariables.calendarDateColor,
+            fontWeight: '500'
         },
         prevMonthBtn: {
             root: {

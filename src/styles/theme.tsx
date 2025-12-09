@@ -344,12 +344,14 @@ export class Theme {
                 }
               }
         }
+        // TODO: Temporary workarounds to fix issues caused by YOGA should be removed in later upgrades -- start
         if (!isNil(style['color']) && style['color'] === 'transparent') {
             style['color'] = 'rgba(255, 255, 255, 0)'
         }
-        if (!isNil(style['color']) && style['color'] === 'transparent') {
-            style['color'] = 'rgba(255, 255, 255, 0)'
+         if (!isNil(style['backgroundColor']) && style['backgroundColor'] === 'none') {
+            style['backgroundColor'] = 'rgba(255, 255, 255, 0)'
         }
+        // TODO: Temporary workarounds to fix issues caused by YOGA should be removed in later upgrades -- end
         let screenWidth = Dimensions.get('window').width;
         let screenHeight = Dimensions.get('window').height;
         Object.keys(style).forEach((k, i) => {

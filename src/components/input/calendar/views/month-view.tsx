@@ -31,8 +31,12 @@ export class MonthViewProps {
   testID?: string = null as any;
   accessibilityLabel?: string = null as any;
   date?: Moment = null as any;
+  selectedDate?: Moment = null as any;
   minDate? = moment('1990-01-01', 'YYYY-MM-DD');
   maxDate? = moment('2100-01-01', 'YYYY-MM-DD');
+  selectionMode?: 'none' | 'single' | 'range' = 'single';
+  startDate?: Moment = null as any;
+  endDate?: Moment = null as any;
   customMonth?: string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   customWeekdays?: string[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   renderPrevYearButton?: () => React.ReactNode = null as any;
@@ -41,7 +45,8 @@ export class MonthViewProps {
   renderNextYearButton?: () => React.ReactNode = null as any;
   renderNextMonthButton?: () => React.ReactNode = null as any;
   renderChildDay? = (day: Moment) => (<></>);
-  selectDate? = (day: Moment) => {}; 
+  selectDate? = (day: Moment) => {};
+  onViewChange? = (date: Moment) => {}; 
   //style
   getDayStyle? = (date: Moment) => ({});
   containerStyle?: ViewStyle = null as any;
@@ -55,6 +60,14 @@ export class MonthViewProps {
   warpDayStyle?: ViewStyle = null as any;
   dateSelectedWarpDayStyle?: ViewStyle = null as any;
   selectedDayTextStyle?: TextStyle = null as any;
+  disabledDayStyle?: ViewStyle = null as any;
+  disabledDayTextStyle?: TextStyle = null as any;
+  rangeStartDayStyle?: ViewStyle = null as any;
+  rangeEndDayStyle?: ViewStyle = null as any;
+  rangeMiddleDayStyle?: ViewStyle = null as any;
+  rangeStartDayTextStyle?: TextStyle = null as any;
+  rangeEndDayTextStyle?: TextStyle = null as any;
+  rangeMiddleDayTextStyle?: TextStyle = null as any;
   monthTextStyle?: TextStyle = null as any;
   yearTextStyle?: TextStyle = null as any;
 }
@@ -101,19 +114,58 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
 
   renderDay(day: Moment) {
     const { warpDayStyle, dateSelectedWarpDayStyle,
-      renderChildDay, textDayStyle, currentDayStyle, currentDayTextStyle, notDayOfCurrentMonthStyle, selectedDayTextStyle } = this.props;
-    const dateSelected = this.props.date?.isSame(day);
+      renderChildDay, textDayStyle, currentDayStyle, currentDayTextStyle, notDayOfCurrentMonthStyle, selectedDayTextStyle,
+      disabledDayStyle, disabledDayTextStyle, selectionMode,
+      rangeStartDayStyle, rangeEndDayStyle, rangeMiddleDayStyle,
+      rangeStartDayTextStyle, rangeEndDayTextStyle, rangeMiddleDayTextStyle } = this.props;
+    
     const isCurrent = moment().isSame(day, 'date');
     const notCurrentMonth = !this.props.date?.isSame(day, 'month');
+    const isDisabled = !this.isDateEnable(day);
     const dateStyle = ((this.props.getDayStyle ? this.props.getDayStyle(day) : null) || {}) as any;
+    
+    // Range selection logic - differentiate between incomplete/same-day/multi-day
+    let isRangeStart = false;
+    let isRangeEnd = false;
+    let isInRange = false;
+    let isSelectedSingleDate = false;
+    
+    if (selectionMode === 'range') {
+      const { startDate, endDate } = this.props;
+      const hasStartOnly = startDate && !endDate;
+      const hasSameDayRange = startDate && endDate && startDate.isSame(endDate, 'date');
+      const hasMultiDayRange = startDate && endDate && !startDate.isSame(endDate, 'date');
+      
+      if (hasMultiDayRange) {
+        // Multi-day range: use range styles (left/right rounded edges)
+        isRangeStart = startDate?.isSame(day, 'date') || false;
+        isRangeEnd = endDate?.isSame(day, 'date') || false;
+        isInRange = !!(startDate && endDate && 
+                    day.isAfter(startDate, 'date') && 
+                    day.isBefore(endDate, 'date'));
+      } else if (hasStartOnly || hasSameDayRange) {
+        // Only start selected OR same-day range: show as circle
+        isSelectedSingleDate = startDate?.isSame(day, 'date') || false;
+      }
+    }
+    
+    // Single date selection (for backward compatibility)
+    const dateSelected = selectionMode === 'single' && this.props.selectedDate?.isSame(day, 'date');
+    
     return (
       <TouchableOpacity 
-        testID={this.props.testID + '_' + day.format('yyyy_mm_dd')}
-        accessibilityLabel={!_isScreenReaderEnabled ? this.props.testID + '_' + day.format('yyyy_mm_dd') : undefined}
+        testID={this.props.testID + '_' + day.format('YYYY_MM_DD')}
+        accessibilityLabel={!_isScreenReaderEnabled ? this.props.testID + '_' + day.format('YYYY_MM_DD') : undefined}
+        disabled={isDisabled}
         onPress={() => this.selectDate(day)}
         style={[styles.warpDay, warpDayStyle,
           isCurrent ? currentDayStyle : {},
           dateSelected ? { backgroundColor: '#2C1F23', ...dateSelectedWarpDayStyle } : {},
+          isDisabled ? disabledDayStyle : {},
+          isSelectedSingleDate ? dateSelectedWarpDayStyle : {},
+          isRangeStart ? rangeStartDayStyle : {},
+          isRangeEnd ? rangeEndDayStyle : {},
+          isInRange ? rangeMiddleDayStyle : {},
           dateStyle.containerStyle]}
       >
         <View style={{flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
@@ -121,6 +173,11 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
             isCurrent ? currentDayTextStyle : {},
             notCurrentMonth ? { color: '#493D40', ...notDayOfCurrentMonthStyle } : {},
             dateSelected ? { color: '#000', ...selectedDayTextStyle } : {},
+            isDisabled ? disabledDayTextStyle : {},
+            isSelectedSingleDate ? selectedDayTextStyle : {},
+            isRangeStart ? rangeStartDayTextStyle : {},
+            isRangeEnd ? rangeEndDayTextStyle : {},
+            isInRange ? rangeMiddleDayTextStyle : {},
             dateStyle.textStyle]}>
             {day.get('date')}
           </Text>
@@ -131,13 +188,17 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
   }
 
   selectDate(date: Moment) {
+    if (this.props.selectionMode === 'none') {
+      return; // No selection in 'none' mode
+    }
     if (this.isDateEnable(date)) {
       this.props.selectDate && this.props.selectDate(date)
     }
   }
 
   yearMonthChange(unit: number, type: string) {
-    this.selectDate((this.props.date || moment()).clone().add(unit, type as any).startOf('month'));
+    const newViewDate = (this.props.date || moment()).clone().add(unit, type as any);
+    this.props.onViewChange && this.props.onViewChange(newViewDate);
   }
 
   isDateEnable(date: Moment) {
@@ -158,15 +219,19 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
     const month = this.props.customMonth ? this.props.customMonth[this.props.date?.get('month') || 0]: 'Jan';
     const year = this.props.date?.get('year') || 1;
     _.forEach(weekdays, element => {
-      dayOfWeek.push(<Text key={element} style={[styles.weekdays, weekdayStyle]}>{element}</Text>)
+      dayOfWeek.push(
+        <Text key={element} style={[styles.weekdays, weekdayStyle, { flex: 1, textAlign: 'center' }]}>
+          {element}
+        </Text>
+      )
     })
 
     return (
       <View style={[styles.container, this.props.containerStyle]}>
         <View style={[{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, warpRowControlMonthYear]}>
-          {/*<TouchableOpacity onPress={() => this.yearMonthChange(-1, 'year')}>
+          <TouchableOpacity onPress={() => this.yearMonthChange(-1, 'year')}>
             {renderPrevYearButton ? renderPrevYearButton() : <Text>{'<<'}</Text>}
-          </TouchableOpacity>*/}
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => this.yearMonthChange(-1, 'month')}>
             {renderPrevMonthButton ? renderPrevMonthButton() : <Text>{'<'}</Text>}
           </TouchableOpacity>
@@ -177,11 +242,11 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
           <TouchableOpacity onPress={() => this.yearMonthChange(1, 'month')}>
             {renderNextMonthButton ? renderNextMonthButton() : <Text>{'>'}</Text>}
           </TouchableOpacity>
-          {/*<TouchableOpacity onPress={() => this.yearMonthChange(1, 'year')}>
+          <TouchableOpacity onPress={() => this.yearMonthChange(1, 'year')}>
             {renderNextYearButton ? renderNextYearButton() : <Text>{'>>'}</Text>}
-          </TouchableOpacity>*/}
+          </TouchableOpacity>
         </View>
-        <View style={[{ flexDirection: 'row', justifyContent: 'space-around' }, warpRowWeekdays]}>
+        <View style={[{ flexDirection: 'row' }, warpRowWeekdays]}>
           {dayOfWeek}
         </View>
         <FlatList
@@ -189,10 +254,10 @@ export class MonthView extends Component<MonthViewProps, MonthViewState> {
           keyExtractor={(item) => '' + item.toDate().getTime()}
           renderItem={({ item }) => this.renderDay(item)}
           extraData={this.state}
-          columnWrapperStyle={{justifyContent: 'space-between'}}
+          columnWrapperStyle={{}}
           numColumns={7}
           style={{
-            padding: 4
+            // padding: 4
           }}
         />
       </View>
