@@ -47,8 +47,7 @@ export enum AccessibilityWidgetType {
   LINECHART = 'linechart',
   SLIDER = 'slider',
   BOTTOMSHEET='bottomsheet',
-  TABS = 'tab',
-  OFFLINE_BANNER = 'offlinebanner'
+  TABS = 'tab'
 };
 
   
@@ -229,13 +228,6 @@ export const getAccessibilityProps = (widgetType: AccessibilityWidgetType, acces
       props.accessibilityLabel = accessibilityProps.accessibilitylabel || accessibilityProps.alttext || 'Image';
       props.accessibilityHint = accessibilityProps.hint;
       props.accessibilityRole = accessibilityProps.accessibilityrole;
-      break;
-    }
-    case AccessibilityWidgetType.OFFLINE_BANNER: {
-      props.accessibilityLabel = accessibilityProps.accessibilitylabel || 'Offline mode notification';
-      props.accessibilityHint = accessibilityProps.hint;
-      props.accessibilityRole = accessibilityProps.accessibilityrole || 'alert';
-      props.accessibilityLiveRegion = 'polite';
       break;
     }
     default:
