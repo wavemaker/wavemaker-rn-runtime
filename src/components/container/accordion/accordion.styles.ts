@@ -20,6 +20,7 @@ export type WmAccordionStyles = BaseStyles & {
   activeHeaderTitle: TextStyle,
   subheading: AllStyle,
   titleIcon: WmIconStyles,
+  activeTitleIcon: WmIconStyles,
   skeleton: WmSkeletonStyles
 };
  
@@ -65,7 +66,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         color: themeVariables.accordionActiveHeaderTextColor
       },
       subheading: {
-
+        color: themeVariables.accordionTitleColor
       },
       icon: {
         root: {
@@ -115,6 +116,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
           backgroundColor: themeVariables.transparent
       },
       titleIcon: {} as WmIconStyles,
+      activeTitleIcon: {} as WmIconStyles,
       default: {},
       success: {
         backgroundColor: themeVariables.labelSuccessColor

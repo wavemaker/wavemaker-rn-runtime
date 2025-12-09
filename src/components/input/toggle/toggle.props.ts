@@ -20,4 +20,6 @@ export default class WmToggleProps extends BaseProps {
   handlesizebounce: number = 1.6;
   bounceduration: number = 300;
   slideduration: number = 300;
+  toggleIcon?:boolean = false;
+  showCheckIcon?:boolean = false;
 }
