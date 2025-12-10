@@ -16,7 +16,7 @@ import { DEFAULT_CLASS, WmBottomsheetStyles } from './bottomsheet.styles';
 import { createSkeleton } from '../skeleton/skeleton.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { ModalProvider, ModalService, ModalOptions } from '@wavemaker/app-rn-runtime/core/modal.service';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
 
 // Web-only: Runs all bottom sheet animations on the JS thread (sets useNativeDriver to false)
@@ -828,31 +828,49 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   renderWidget(props: WmBottomsheetProps) {
     if (!this.state.isBottomsheetVisible) return null;
 
-    if (props.modal) {
-
-      return (
-        <Modal
-          visible={this.state.isBottomsheetVisible}
-          transparent={true}
-          animationType="none"
-          onRequestClose={() => {
-            if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
-              this.closeSheet();
+    return (
+      <SafeAreaInsetsContext.Consumer>
+        {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
+          // Only wrap with SafeAreaView if Android AND has button navigation
+          // Button navigation is detected when bottom inset >= 40
+          const hasButtonNavigation = Platform.OS === 'android' && (insets?.bottom || 0) >= 40;
+          
+          const wrapWithSafeArea = (children: React.ReactNode) => {
+            if (hasButtonNavigation) {
+              return <SafeAreaView style={{flex:1}}>{children}</SafeAreaView>;
             }
-          }}
-          statusBarTranslucent={false}
-        >
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={'padding'}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
-          >
-            {this.renderContent(props)}
-          </KeyboardAvoidingView>
-        </Modal>
-      );
-    } else {
-      return this.renderContent(props);
-    }
+            return children;
+          };
+
+          if (props.modal) {
+            return (
+              <Modal
+                visible={this.state.isBottomsheetVisible}
+                transparent={true}
+                animationType="none"
+                onRequestClose={() => {
+                  if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
+                    this.closeSheet();
+                  }
+                }}
+                statusBarTranslucent={false}
+              >
+                {wrapWithSafeArea(
+                  <KeyboardAvoidingView
+                    style={{ flex: 1 }}
+                    behavior={'padding'}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
+                  >
+                    {this.renderContent(props)}
+                  </KeyboardAvoidingView>
+                )}
+              </Modal>
+            );
+          } else {
+            return wrapWithSafeArea(this.renderContent(props));
+          }
+        }}
+      </SafeAreaInsetsContext.Consumer>
+    );
   }
 }
