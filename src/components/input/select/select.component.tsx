@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dimensions, LayoutChangeEvent, StatusBar, Text, View } from 'react-native';
+import { Dimensions, LayoutChangeEvent, Platform, StatusBar, Text, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { find, isEmpty, isString } from 'lodash';
 
@@ -19,6 +19,7 @@ import { BackgroundComponent } from '@wavemaker/app-rn-runtime/styles/background
 import { createSkeleton } from '@wavemaker/app-rn-runtime/components/basic/skeleton/skeleton.component';
 import { WmSkeletonStyles } from '../../basic/skeleton/skeleton.styles';
 import { PopoverPosition } from '../../navigation/popover/popover.component';
+import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
 
 export class WmSelectState extends BaseDatasetState<WmSelectProps> {
   modalOptions = {} as ModalOptions;
@@ -35,6 +36,9 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
   view: View = null as any;
   public widgetRef: Text | null = null;
   private isDefaultValue: boolean = true;
+  insets: EdgeInsets | null = {
+    top: 0, bottom: 0, left: 0, right: 0
+  };
 
   onPress(event: any) {
     if (this.state.props.disabled) {
@@ -60,22 +64,23 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
       }
   }
 
-  private computePosition = (e: LayoutChangeEvent) => {
+  private computePosition = () => {
     const position = {} as PopoverPosition;
       const windowDimensions = Dimensions.get('window');
-      this.view.measure((x, y, width, height, px, py) => {
+      this.view.measureInWindow((x, y, width, height) => {
         let popoverwidth = this.state.selectWidth as any;
         if (popoverwidth && isString(popoverwidth)) { 
           popoverwidth = parseInt(popoverwidth);
         }
-        this.isRTL ? position.right = px : position.left = px
+        this.isRTL ? position.right = x : position.left = x
         
-        if (px + popoverwidth > windowDimensions.width) {
+        if (x + popoverwidth > windowDimensions.width) {
           this.isRTL
-          ? (position.right = px + width - popoverwidth)
-          : (position.left = px + width - popoverwidth);
+          ? (position.right = x + width - popoverwidth)
+          : (position.left = x + width - popoverwidth);
         }
-        position.top = py + height;
+        const yOffset = Platform.OS === 'ios' ? (this?.insets?.top || 0) : 0;
+        position.top = y + height - yOffset;
         this.updateState({position: position} as WmSelectState);
       });
   };
@@ -103,6 +108,8 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
   }
 
   public showPopover = () => {
+    let isDropdown = this.state.props.classname?.includes('select-dropdown');
+     isDropdown ? this.computePosition() : ()=>{}
       this.updateState({ isOpened: true } as WmSelectState);
   };
 
@@ -229,43 +236,49 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
         styles.modalContent.width = this.styles.dropdown.width || this.state.selectWidth;
     }
     return (
-      <View 
-        onLayout={(event) => {
-          isDropdown ? this.computePosition(event) : ()=>{}
-          this.handleLayout(event)
-        }}
-        style={[this.styles.rootWrapper]}
-      >
-        {this._background}
-        {this.renderSelect()}
-        {this.state.isOpened ? (
-          <ModalConsumer>
-            {(modalService: ModalService) => {
-              const items = this.state.dataItems;
-              modalService.showModal(
-                this.prepareModalOptions(
-                  <ScrollView style={ isDropdown ?[{width : this.state.selectWidth},this.styles.dropdown]:{width: '100%', maxHeight: Dimensions.get('window').height - 64 - (StatusBar.currentHeight || 0)}} 
-                  contentContainerStyle={this.styles.dropDownContent}>
-                    {props.placeholder ?
-                      <View key={props.name + '_placeholder'} style={this.styles.placeholderText}>
-                        {this.renderSelectItem({}, 0, true, false)}
-                      </View>
-                      : null}
-                      {items && items.map((item: any, index: number) => (
-                        <View key={item.key}>
-                          {this.renderSelectItem(item, index, false, index === items.length - 1)}
-                        </View>
-                      ))}
-                  </ScrollView>,
-                  isDropdown?styles:this.styles,
-                  modalService
-                )
-              );
-              return null;
+      <SafeAreaInsetsContext.Consumer>
+      {(insets = {top: 0, bottom: 0, left: 0, right: 0}) => {
+        this.insets = insets;
+        return (
+          <View 
+            onLayout={(event) => {
+              this.handleLayout(event)
             }}
-          </ModalConsumer>
-        ) : null}
-      </View>
+            style={[this.styles.rootWrapper]}
+          >
+            {this._background}
+            {this.renderSelect()}
+            {this.state.isOpened ? (
+              <ModalConsumer>
+                {(modalService: ModalService) => {
+                  const items = this.state.dataItems;
+                  modalService.showModal(
+                    this.prepareModalOptions(
+                      <ScrollView style={ isDropdown ?[{width : this.state.selectWidth},this.styles.dropdown]:{width: '100%', maxHeight: Dimensions.get('window').height - 64 - (StatusBar.currentHeight || 0)}} 
+                      contentContainerStyle={this.styles.dropDownContent}>
+                        {props.placeholder ?
+                          <View key={props.name + '_placeholder'} style={this.styles.placeholderText}>
+                            {this.renderSelectItem({}, 0, true, false)}
+                          </View>
+                          : null}
+                          {items && items.map((item: any, index: number) => (
+                            <View key={item.key}>
+                              {this.renderSelectItem(item, index, false, index === items.length - 1)}
+                            </View>
+                          ))}
+                      </ScrollView>,
+                      isDropdown?styles:this.styles,
+                      modalService
+                    )
+                  );
+                  return null;
+                }}
+              </ModalConsumer>
+            ) : null}
+          </View>
+        );
+      }}
+      </SafeAreaInsetsContext.Consumer>
     );
   }
 }

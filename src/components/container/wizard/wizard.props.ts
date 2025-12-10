@@ -20,5 +20,6 @@ export default class WmWizardProps extends BaseProps {
   skipdefaultskip: boolean = false; 
   skipdefaultcancel: boolean = false;
   donebtniconclass: string = 'wm-sl-l sl-check';
+  showalltitles: boolean = false;
 }
 
