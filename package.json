@@ -161,7 +161,11 @@
     "yargs": "16.2.0"
   },
   "overrides": {
-    "@conventional-changelog/git-client": ">=2.0.0"
+    "@conventional-changelog/git-client": ">=2.0.0", 
+    "glob": "10.5.0",
+    "react-native-builder-bob": {
+      "glob": "7.2.3"
+    }
   },
   "jest": {
     "preset": "jest-expo",
