@@ -507,7 +507,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
           this.openSheet();
           return;
         }
-        if ((gestureState.dy > 100 || gestureState.vy > 0.5) &&  !this.props.disableswipedownclose) {
+        if ((gestureState.dy > 100 || gestureState.vy > 0.5) && !this.props.disableswipedownclose) {
           this.closeSheet();
         } else {
           this.openSheet();
@@ -528,7 +528,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
       if (this.props.disablescrollonrest && !this.state.isExpanded) {
-         return Math.abs(gestureState.dy) > 2;
+        return Math.abs(gestureState.dy) > 2;
       }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
@@ -834,10 +834,10 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
           // Only wrap with SafeAreaView if Android AND has button navigation
           // Button navigation is detected when bottom inset >= 40
           const hasButtonNavigation = Platform.OS === 'android' && (insets?.bottom || 0) >= 40;
-          
+
           const wrapWithSafeArea = (children: React.ReactNode) => {
             if (hasButtonNavigation) {
-              return <SafeAreaView style={{flex:1}}>{children}</SafeAreaView>;
+              return <SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView>;
             }
             return children;
           };
@@ -867,7 +867,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
               </Modal>
             );
           } else {
-            this.renderContent(props)
+            return this.renderContent(props);
           }
         }}
       </SafeAreaInsetsContext.Consumer>
