@@ -528,7 +528,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
       if (this.props.disablescrollonrest && !this.state.isExpanded) {
-        return true
+         return Math.abs(gestureState.dy) > 2;
       }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
