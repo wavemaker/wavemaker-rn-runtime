@@ -867,7 +867,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
               </Modal>
             );
           } else {
-            return wrapWithSafeArea(this.renderContent(props));
+            this.renderContent(props)
           }
         }}
       </SafeAreaInsetsContext.Consumer>
