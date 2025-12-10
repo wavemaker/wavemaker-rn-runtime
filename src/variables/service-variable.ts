@@ -1,5 +1,5 @@
 import { VariableConfig, VariableEvents } from './base-variable';
-import { isEqual, assignIn, isString } from 'lodash';
+import { isEqual, assignIn, isString, isEmpty } from 'lodash';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 import { deepCopy } from '@wavemaker/app-rn-runtime/core/utils';
 import { ServiceVariable as _ServiceVariable } from '@wavemaker/variables/src/model/variable/service-variable';
@@ -136,15 +136,6 @@ export class ServiceVariable extends _ServiceVariable {
       // service definitions data depends on whether user logged in or not
     // Try to get the latest definition
     this.serviceInfo = this.config.getServiceInfo();
-    if (this.serviceInfo?.httpMethod?.toUpperCase() === 'GET') {
-      const url = this.serviceInfo.directPath || this.serviceInfo.relativePath;
-      addPassThroughInterceptor({
-        url: url,
-        cache: {
-          timeout: 5 * 60 * 1000
-        }
-      });
-    }
     if (!this.serviceInfo) {
       console.error(`Service Info is missing for (${this.name}) variable.`)
     }
@@ -201,7 +192,9 @@ export class ServiceVariable extends _ServiceVariable {
     let madeHttpCall = false;
     const serviceInfo = this.serviceInfo;
     const url = serviceInfo.directPath ||  serviceInfo.relativePath;
-    const keyPrefix = 'API_INTERCEPTOR_CACHE.' + url + '?' + this.generateStr(inputFields);
+    const baseKeyPrefix = 'API_INTERCEPTOR_CACHE.' + url;
+    const inputFieldsStr = !isEmpty(inputFields) ? this.generateStr(inputFields) : '';
+    const keyPrefix = inputFieldsStr ? baseKeyPrefix + '?' + inputFieldsStr : baseKeyPrefix;
     const context = new ServiceVariableContext(this, inputFields, {
       keyPrefix: keyPrefix,
       proceed: async () => {
