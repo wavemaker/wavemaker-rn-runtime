@@ -1,9 +1,41 @@
 import { ServiceVariableInterceptor } from "./service-variable-interceptor";
 import { ServiceVariableContext } from "./intercept-context.impl";
-import { Interceptor, interceptorManager, CacheInterceptor } from "@wavemaker/variables/src/interceptor";
-
+import { Interceptor, interceptorManager, CacheInterceptor, SessionStorageService } from "@wavemaker/variables/src/interceptor";
+import { PersistentStorageService } from "./persistent.storage";
 
 const addedInterceptors = new Map<string, boolean>();
+
+let sessionCleanupStarted = false;
+let persistentCleanupStarted = false;
+let persistentStorageInitialized = false;
+
+const DEFAULT_CLEANUP_INTERVAL = 30 * 60 * 1000;
+
+export const ensureCacheCleanup = async (cacheType: 'session' | 'persistent') => {
+    if (cacheType === 'session' && !sessionCleanupStarted) {
+        SessionStorageService.scheduleTTLCleanup(DEFAULT_CLEANUP_INTERVAL);
+        sessionCleanupStarted = true;
+    } else if (cacheType === 'persistent' && !persistentCleanupStarted) {
+        if (!persistentStorageInitialized) {
+            await PersistentStorageService.init();
+            persistentStorageInitialized = true;
+        }
+        PersistentStorageService.scheduleTTLCleanup(DEFAULT_CLEANUP_INTERVAL);
+        persistentCleanupStarted = true;
+    }
+};
+
+export const stopAllCacheCleanup = () => {
+    if (sessionCleanupStarted) {
+        SessionStorageService.stopCleanup();
+        sessionCleanupStarted = false;
+    }
+    if (persistentCleanupStarted) {
+        PersistentStorageService.stopCleanup();
+        persistentCleanupStarted = false;
+    }
+};
+
 
 export const addServiceVariableInterceptor = ({
     url,
@@ -28,6 +60,10 @@ export const addServiceVariableInterceptor = ({
         timeout: 5 * 60 * 1000,
         passThrough: false
     }, cache);
+    
+    // Ensure TTL cleanup is started for this cache type
+    ensureCacheCleanup(cache.type as 'session' | 'persistent');
+    
     let interceptor: Interceptor<any> = new ServiceVariableInterceptor({
         url,
         method,
