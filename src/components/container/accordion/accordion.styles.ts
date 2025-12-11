@@ -81,7 +81,6 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
           alignSelf: 'center',
           justifyContent: 'center',
           fontSize: 16,
-          fontWeight: 'bold'
         }
       } as WmIconStyles,
       leftToggleIcon: {
