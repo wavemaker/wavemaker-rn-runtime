@@ -88,6 +88,8 @@ export const addPassThroughInterceptor = ({
     url: string,
     cache: {
         timeout: number;
+        type?: 'session' | 'persistent';
+        passThrough?: boolean;
     }
 }) => {
     if (addedInterceptors.get(url)) {
@@ -98,7 +100,8 @@ export const addPassThroughInterceptor = ({
         url: url,
         cache: {
             timeout: cache.timeout,
-            passThrough: true
+            type: cache.type || 'session',
+            passThrough: cache.passThrough !== false // Default to true for pass-through
         }
     });
 };

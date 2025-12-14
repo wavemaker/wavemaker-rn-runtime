@@ -7,7 +7,7 @@ import httpService from '@wavemaker/app-rn-runtime/variables/http.service';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import { interceptService } from '@wavemaker/variables/src/interceptor';
 import { ServiceVariableContext } from './interceptor/intercept-context.impl';
-import { addPassThroughInterceptor, addServiceVariableInterceptor } from './interceptor/interceptor.factory';
+import { addPassThroughInterceptor } from './interceptor/interceptor.factory';
 
 export interface ServiceVariableConfig extends VariableConfig {
   baseUrl: string;
@@ -133,13 +133,63 @@ export class ServiceVariable extends _ServiceVariable {
     }
     options = options || {};
     options.inputFields = this.params;
-      // service definitions data depends on whether user logged in or not
+    // service definitions data depends on whether user logged in or not
     // Try to get the latest definition
     this.serviceInfo = this.config.getServiceInfo();
+    
+    this.addCacheInterceptorIfEnabled();
+    
     if (!this.serviceInfo) {
       console.error(`Service Info is missing for (${this.name}) variable.`)
     }
     return super.invoke(options, onSuccess, onError);
+  }
+
+  private addCacheInterceptorIfEnabled() {
+    if (this.serviceInfo?.httpMethod?.toUpperCase() !== 'GET') {
+      return;
+    }
+
+    const cacheConfig = (this.appConfig as any).cacheConfig;
+    
+    if (!cacheConfig || !cacheConfig.enabled) {
+      return;
+    }
+
+    const url = this.serviceInfo.directPath || this.serviceInfo.relativePath;
+    
+    if (this.isUrlExcluded(url, cacheConfig.exclude)) {
+      return;
+    }
+
+    const defaults = cacheConfig.defaults || {};
+    const timeout = defaults.timeout || 5 * 60 * 1000; // Default: 5 minutes
+    const cacheType = defaults.type || 'session';
+    const passThrough = defaults.passThrough !== false; // Default: true for pass-through
+
+    addPassThroughInterceptor({
+      url: url,
+      cache: {
+        timeout: timeout,
+        type: cacheType,
+        passThrough: passThrough
+      }
+    });
+  }
+
+  private isUrlExcluded(url: string, excludePatterns?: string[]): boolean {
+    if (!excludePatterns || !Array.isArray(excludePatterns) || excludePatterns.length === 0) {
+      return false;
+    }
+
+    return excludePatterns.some(pattern => {
+
+      const regexPattern = pattern
+          .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/\*/g, '.*')       
+      const regex = new RegExp(regexPattern);
+            return regex.test(url);
+    });
   }
 
   // cancel($file?: any) {
