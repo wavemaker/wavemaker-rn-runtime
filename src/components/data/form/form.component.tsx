@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, DimensionValue } from 'react-native';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import { isDefined, widgetsWithUndefinedValue } from '@wavemaker/app-rn-runtime/core/utils';
 import { debounce, find, forEach, isNil, get, set, cloneDeep, isEmpty } from 'lodash';
@@ -9,6 +9,8 @@ import WmIcon from '@wavemaker/app-rn-runtime/components/basic/icon/icon.compone
 import WmFormField, { WmFormFieldState } from '@wavemaker/app-rn-runtime/components/data/form/form-field/form-field.component';
 import WmMessage from '@wavemaker/app-rn-runtime/components/basic/message/message.component';
 import { ToastConsumer, ToastService } from '@wavemaker/app-rn-runtime/core/toast.service';
+import _viewPort, { EVENTS as viewportEvents } from '@wavemaker/app-rn-runtime/core/viewport';
+import { getNumberOfColumnsFromResponsiveConfig } from '@wavemaker/app-rn-runtime/core/responsive.utils';
 
 import WmFormProps from './form.props';
 import { DEFAULT_CLASS, WmFormStyles } from './form.styles';
@@ -17,6 +19,18 @@ import WmFormAction, {
   WmFormActionState
 } from '@wavemaker/app-rn-runtime/components/data/form/form-action/form-action.component';
 
+export interface FormFieldLayoutStyle {
+  width: DimensionValue;
+  flexGrow: number;
+  flexShrink: number;
+}
+
+const DEFAULT_FIELD_LAYOUT: FormFieldLayoutStyle = {
+  width: '100%',
+  flexGrow: 0,
+  flexShrink: 0,
+};
+
 export class WmFormState extends BaseComponentState<WmFormProps> {
   isValid = false;
   type: 'success' | 'warning' | 'error' | 'info' | 'loading' | undefined = 'success';
@@ -24,6 +38,7 @@ export class WmFormState extends BaseComponentState<WmFormProps> {
   showInlineMsg: boolean = false;
   isUpdateMode: boolean = true;
   dynamicForm: any;
+  fieldLayoutStyle: FormFieldLayoutStyle = DEFAULT_FIELD_LAYOUT;
 }
 export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFormStyles> {
   public formFields: Array<WmFormField> = []; // contains array of direct widget elements [WmText, WmNumber, WmCurrent]
@@ -40,10 +55,41 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
   }
 
   private _debouncedSubmitForm = debounce(this.handleSubmit, 250);
+  private viewportUnsubscribe: (() => void) | null = null;
 
   componentDidMount() {
     super.componentDidMount();
     this.getParentFormRef(this.props.parentForm);
+    this.viewportUnsubscribe = _viewPort.subscribe(viewportEvents.SIZE_CHANGE, () => {
+      this.updateFieldLayout();
+    });
+    this.updateFieldLayout();
+  }
+
+  componentWillUnmount() {
+    super.componentWillUnmount && super.componentWillUnmount();
+    if (this.viewportUnsubscribe) {
+      this.viewportUnsubscribe();
+    }
+  }
+
+  private updateFieldLayout() {
+    const itemsperrow = this.state.props.itemsperrow;
+    const cols = getNumberOfColumnsFromResponsiveConfig(itemsperrow);
+    const basePercent = cols > 0 ? Math.floor(100 / cols) : 100;
+    const widthPercent = cols > 1 ? basePercent - 2 : basePercent;
+    
+    const fieldLayoutStyle: FormFieldLayoutStyle = {
+      width: `${widthPercent}%` as DimensionValue,
+      flexGrow: cols > 1 ? 1 : 0,
+      flexShrink: 0,
+    };
+    
+    const currentStyle = this.state.fieldLayoutStyle;
+    if (currentStyle.width !== fieldLayoutStyle.width || 
+        currentStyle.flexGrow !== fieldLayoutStyle.flexGrow) {
+      this.setState({ fieldLayoutStyle } as WmFormState);
+    }
   }
 
   getParentFormRef(pformName: string) {
@@ -86,7 +132,7 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
   }
 
   delete() { }
-
+  
   registerFormFields(
     formFields: Array<WmFormField>,
     formWidgets: { [key: string]: BaseComponent<any, any, any> }
@@ -353,7 +399,7 @@ export default class WmForm extends BaseComponent<WmFormProps, WmFormState, WmFo
       this.invokeEventCallback('onSubmit', [ null, this.proxy, formData ]);
     }
   }
-
+  
   onResultCb(response: any, status: string, event?: any) {
     this.invokeEventCallback('onResult', [ null, this.proxy, response ]);
     if (status) {

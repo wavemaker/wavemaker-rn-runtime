@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, View} from 'react-native';
+import {DimensionValue, Text, View} from 'react-native';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import { widgetsWithUndefinedValue } from '@wavemaker/app-rn-runtime/core/utils';
 import { isEqual, isNil, get, find, cloneDeep, forEach, keys } from 'lodash';
@@ -232,9 +232,19 @@ export default class WmFormField extends BaseComponent<WmFormFieldProps, WmFormF
           ...(!isNil(props?.placeholder) ? { placeholder: props.placeholder } : {})
          });
     });
+    
+    const hasUserDefinedWidth = this.styles.root?.width !== undefined;
+    const layoutStyle = this.form?.state?.fieldLayoutStyle;
+    
+    const flexStyle = hasUserDefinedWidth ? {} : {
+      width: layoutStyle?.width || '100%',
+      flexGrow: layoutStyle?.flexGrow ?? 0,
+      flexShrink: layoutStyle?.flexShrink ?? 0,
+    };
+    
     return (
       <View 
-        style={this.styles.root}
+        style={[this.styles.root, flexStyle]}
         onLayout={(event) => this.handleLayout(event)}
       >
         {this._background}

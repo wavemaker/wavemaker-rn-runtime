@@ -1,4 +1,5 @@
 import { BaseProps } from '@wavemaker/app-rn-runtime/core/base.component';
+import { ResponsiveConfig } from '@wavemaker/app-rn-runtime/core/responsive.utils';
 
 export default class WmFormProps extends BaseProps {
   children: any;
@@ -23,4 +24,10 @@ export default class WmFormProps extends BaseProps {
   generateComponent: Function = (metadata:any) => {};
   showinfoskeleton: boolean = false;
   layoutposition: 'vertical' | 'horizontal' = 'vertical';
+  itemsperrow: ResponsiveConfig<number> = {
+    xs: 1,
+    sm: 1,
+    md: 1,
+    lg: 1,
+  };
 }

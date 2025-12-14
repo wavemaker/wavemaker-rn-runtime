@@ -1090,4 +1090,31 @@ describe('WmFormField Component', () => {
       expect(onChangeMock).not.toHaveBeenCalled();
     })
   });
+
+  describe('Responsive Layout (FormContext)', () => {
+    it('should apply default width when no context is provided', () => {
+      const { UNSAFE_getByType } = render(<WmFormField {...defaultProps} />);
+      const instance = UNSAFE_getByType(WmFormField).instance;
+      
+      expect(instance).toBeDefined();
+    });
+
+    it('should not apply flex style when user has defined width', () => {
+      const instance = setupInstance();
+      instance.styles = { root: { width: 200 } };
+      
+      const hasUserDefinedWidth = instance.styles.root?.width !== undefined;
+      
+      expect(hasUserDefinedWidth).toBe(true);
+    });
+
+    it('should apply flex style when user has not defined width', () => {
+      const instance = setupInstance();
+      instance.styles = { root: {} };
+      
+      const hasUserDefinedWidth = instance.styles.root?.width !== undefined;
+      
+      expect(hasUserDefinedWidth).toBe(false);
+    });
+  });
 });

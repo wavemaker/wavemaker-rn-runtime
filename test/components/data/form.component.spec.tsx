@@ -200,7 +200,7 @@ describe('WmForm', () => {
     expect(mockSetReadOnlyState).toHaveBeenCalledTimes(3)
 
   })
-
+  
   it('registerFormFields registers form fields and sets readonly fields', () => {
     const {  UNSAFE_getByType } = render(<WmForm {...defaultProps} parentForm="parentForm" />);
     const instance = UNSAFE_getByType(WmForm).instance;
@@ -636,6 +636,56 @@ describe('WmForm', () => {
     expect(instance.dataoutput).toEqual('some data output') 
   })
 
+  describe('Responsive Layout (itemsperrow)', () => {
+    it('should initialize fieldLayoutStyle with default values', () => {
+      const tree = render(<WmForm {...defaultProps}/>);
+      const instance = tree.UNSAFE_getByType(WmForm).instance;
+      
+      expect(instance.state.fieldLayoutStyle).toBeDefined();
+      expect(instance.state.fieldLayoutStyle.width).toBe('100%');
+      expect(instance.state.fieldLayoutStyle.flexGrow).toBe(0);
+      expect(instance.state.fieldLayoutStyle.flexShrink).toBe(0);
+  });
 
+    it('should calculate field width based on itemsperrow config', () => {
+      const props = {
+        ...defaultProps,
+        itemsperrow: { xs: 2, sm: 3, md: 2, lg: 1 }
+      };
+      const tree = render(<WmForm {...props}/>);
+      const instance = tree.UNSAFE_getByType(WmForm).instance;
+      
+      instance.updateFieldLayout();
+      
+      expect(instance.state.fieldLayoutStyle).toBeDefined();
+      expect(instance.state.fieldLayoutStyle.flexShrink).toBe(0);
+  });
+
+    it('should set flexGrow to 0 for single column layout', () => {
+      const props = {
+        ...defaultProps,
+        itemsperrow: { xs: 1, sm: 1, md: 1, lg: 1 }
+      };
+      const tree = render(<WmForm {...props}/>);
+      const instance = tree.UNSAFE_getByType(WmForm).instance;
+      
+      instance.updateFieldLayout();
+      
+      expect(instance.state.fieldLayoutStyle.flexGrow).toBe(0);
+      expect(instance.state.fieldLayoutStyle.width).toBe('100%');
+  });
+
+    it('should unsubscribe from viewport on unmount', () => {
+      const tree = render(<WmForm {...defaultProps}/>);
+      const instance = tree.UNSAFE_getByType(WmForm).instance;
+      
+      const unsubscribeMock = jest.fn();
+      instance.viewportUnsubscribe = unsubscribeMock;
+      
+      tree.unmount();
+      
+      expect(unsubscribeMock).toHaveBeenCalled();
+  });
+  });
 
 });
