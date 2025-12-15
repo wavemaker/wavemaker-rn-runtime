@@ -237,20 +237,16 @@ export default class WmTabheader extends BaseComponent<WmTabheaderProps, WmTabhe
         {...this.getTestProps('tabheader')}
         onLayout={(event) => this.handleLayout(event)}
       >
-     {props.shouldScroll ?
       <ScrollView
         ref={this.listRef}
         horizontal={true}
         onLayout={this.setHeaderPanelPositon.bind(this)}
-        contentContainerStyle={{width: '100%'}}
+        contentContainerStyle={{flexGrow: 1}}
         showsHorizontalScrollIndicator={false}
         scrollEnabled={props.shouldScroll}
       >
-     {this.renderHeaderContent(props)}
-      </ScrollView> : <>
-      {this.renderHeaderContent(props)}
-      </>
-      }
+        {this.renderHeaderContent(props)}
+      </ScrollView>
       </View>
     );
   }
