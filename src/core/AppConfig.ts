@@ -25,7 +25,6 @@ export default interface AppConfig {
     theme: any;
     drawerType: any;
     preferences:any;
-    cacheConfig?: any;
     getServiceDefinitions: any;
     loggedInUser: any;
     selectedLocale: string;
