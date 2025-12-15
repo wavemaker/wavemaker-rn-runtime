@@ -41,9 +41,15 @@ export default class WmBarChart extends BaseChartComponent<WmBarChartProps, WmBa
         alignment={this.isRTL ? 'end' : 'start'}
         style={props.customcolors?{
           data: {
-            fill:isNested ? this.state.colors[i % this.state.colors.length] : ({ datum }) => this.state.colors[datum.x] ?? this.state.colors[datum.x % this.state.colors.length]
+            fill:isNested ? this.state.colors[i % this.state.colors.length] : ({ datum }) => this.state.colors[datum.x] ?? this.state.colors[datum.x % this.state.colors.length],
+            stroke: isNested ? this.state.colors[i % this.state.colors.length] : ({ datum }) => this.state.colors[datum.x] ?? this.state.colors[datum.x % this.state.colors.length],
+            strokeWidth: props.showzerothvalue ? 3 : 0
           }
-        }:{}}
+        }:{
+          data: {
+            strokeWidth: props.showzerothvalue ? 3 : 0
+          }
+        }}
         cornerRadius={{topLeft: this.styles.bar.borderTopLeftRadius, topRight: this.styles.bar.borderTopRightRadius, bottomLeft: this.styles.bar.borderBottomLeftRadius, bottomRight: this.styles.bar.borderBottomRightRadius}}
         events={[{
           target: 'data',
