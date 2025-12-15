@@ -2,7 +2,6 @@ import React from 'react';
 import { Dimensions, Platform, StatusBar, Text, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { find, isEmpty, isString } from 'lodash';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 
