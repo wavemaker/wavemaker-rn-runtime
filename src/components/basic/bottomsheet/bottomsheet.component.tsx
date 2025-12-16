@@ -743,6 +743,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
           // Store topInset for later use (avoid mutation during render)
           const topInset = insets?.top || 0;
+          const bottomInset = insets?.bottom || 0;
           // Update the instance variable outside of render cycle
           if (this.topInset !== topInset) {
             requestAnimationFrame(() => {
@@ -796,6 +797,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                   </ScrollView>
                 )}
               </AnimatedBottomsheetContent>
+              {(Platform.OS === 'android' && !this.props.modal && bottomInset > 40) && <SafeAreaView edges={['bottom']} />}
 
               {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
                 <View
