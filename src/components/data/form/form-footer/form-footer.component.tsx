@@ -17,7 +17,7 @@ export default class WmFormFooter extends BaseComponent<WmFormFooterProps, WmFor
     const foundationStyle = this.theme.getStyle('app-form');
     return (
       <View 
-        style={this.theme.mergeStyle(this.styles.root, foundationStyle?.footer)} 
+        style={this.theme.mergeStyle(this.styles.root, foundationStyle?.footer?.root)} 
         onLayout={(event) => this.handleLayout(event)}
       >
         {this._background}
