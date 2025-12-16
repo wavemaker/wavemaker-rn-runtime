@@ -257,6 +257,7 @@ export class ServiceVariable extends _ServiceVariable {
       if (madeHttpCall) {
         return;
       }
+      successHandler && successHandler({ body: this.dataSet, status: 200, type: 'success' });
       this.config.onResult && this.config.onResult(this, this.dataSet);
       this.config.onSuccess && this.config.onSuccess(this, this.dataSet);
       return this.dataSet;
