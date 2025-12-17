@@ -11,16 +11,16 @@ let persistentStorageInitialized = false;
 
 const DEFAULT_CLEANUP_INTERVAL = 30 * 60 * 1000;
 
-export const ensureCacheCleanup = async (cacheType: 'session' | 'persistent') => {
+export const ensureCacheCleanup = async (cacheType: 'session' | 'persistent', cleanupInterval: number = DEFAULT_CLEANUP_INTERVAL) => {
     if (cacheType === 'session' && !sessionCleanupStarted) {
-        SessionStorageService.scheduleTTLCleanup(DEFAULT_CLEANUP_INTERVAL);
+        SessionStorageService.scheduleTTLCleanup(cleanupInterval || DEFAULT_CLEANUP_INTERVAL);
         sessionCleanupStarted = true;
     } else if (cacheType === 'persistent' && !persistentCleanupStarted) {
         if (!persistentStorageInitialized) {
             await PersistentStorageService.init();
             persistentStorageInitialized = true;
         }
-        PersistentStorageService.scheduleTTLCleanup(DEFAULT_CLEANUP_INTERVAL);
+        PersistentStorageService.scheduleTTLCleanup(cleanupInterval || DEFAULT_CLEANUP_INTERVAL);
         persistentCleanupStarted = true;
     }
 };
@@ -61,8 +61,8 @@ export const addServiceVariableInterceptor = ({
         passThrough: false
     }, cache);
     
-    // Ensure TTL cleanup is started for this cache type
-    ensureCacheCleanup(cache.type as 'session' | 'persistent');
+    // Ensure TTL cleanup is started for this cache type when no app leve cache cleanup is configured
+    ensureCacheCleanup(cache.type as 'session' | 'persistent', cache.timeout || DEFAULT_CLEANUP_INTERVAL);
     
     let interceptor: Interceptor<any> = new ServiceVariableInterceptor({
         url,

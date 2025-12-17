@@ -4,7 +4,7 @@ import asyncStorageService from "@wavemaker/app-rn-runtime/core/storage.service"
 let KEYS_STORED = {} as Record<string, boolean>;
 
 
-const PERSISTANT_STORAGE_KEYS = "PERSISTANT_STORAGE_KEYS";
+const PERSISTENT_STORAGE_KEYS = "PERSISTENT_STORAGE_KEYS";
 
 const DEFAULT_MAX_ENTRIES = 100;
 
@@ -22,12 +22,12 @@ export class PersistentStorageService implements StorageService {
 
     static addKey(key: string) {
         KEYS_STORED[key] = true;
-        asyncStorageService.setItem(PERSISTANT_STORAGE_KEYS, JSON.stringify(KEYS_STORED));
+        asyncStorageService.setItem(PERSISTENT_STORAGE_KEYS, JSON.stringify(KEYS_STORED));
     }
 
     static removeKey(key: string) {
         delete KEYS_STORED[key];
-        asyncStorageService.setItem(PERSISTANT_STORAGE_KEYS, JSON.stringify(KEYS_STORED));
+        asyncStorageService.setItem(PERSISTENT_STORAGE_KEYS, JSON.stringify(KEYS_STORED));
     }
 
     getKey(key: string) {
@@ -147,12 +147,12 @@ export class PersistentStorageService implements StorageService {
     }
 
     static async init() {
-        KEYS_STORED = JSON.parse(await asyncStorageService.getItem(PERSISTANT_STORAGE_KEYS) || '{}');
+        KEYS_STORED = JSON.parse(await asyncStorageService.getItem(PERSISTENT_STORAGE_KEYS) || '{}');
     }
 
-    static scheduleTTLCleanup(interval = 60 * 1000) {
+    static scheduleTTLCleanup(interval: number) {
         if (PersistentStorageService.cleanupIntervalId) {
-            clearInterval(PersistentStorageService.cleanupIntervalId);
+            return;
         }
         PersistentStorageService.cleanupIntervalId = setInterval(
             PersistentStorageService.cleanEntriesWithExpiredTTL,
