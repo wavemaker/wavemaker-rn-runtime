@@ -797,6 +797,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                   </ScrollView>
                 )}
               </AnimatedBottomsheetContent>
+              {/*Adding SafeAreaView to ensure the bottom sheet is rendered above the Android button navigation bar when modal prop is false */}
               {(Platform.OS === 'android' && !this.props.modal && bottomInset > 40) && <SafeAreaView edges={['bottom']} />}
 
               {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
@@ -833,8 +834,8 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     return (
       <SafeAreaInsetsContext.Consumer>
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-          // Only wrap with SafeAreaView if Android AND has button navigation
-          // Button navigation is detected when bottom inset >= 40
+          // Use SafeAreaView on Android with button navigation to render the bottom sheet above the nav bar (when modal props is true)
+          // Button navigation is identified when bottom inset >= 40 
           const hasButtonNavigation = Platform.OS === 'android' && (insets?.bottom || 0) >= 40;
 
           const wrapWithSafeArea = (children: React.ReactNode) => {
