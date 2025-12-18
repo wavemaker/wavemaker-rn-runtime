@@ -71,24 +71,46 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
   getBackground(): React.JSX.Element | null {
     return this._showSkeleton ? null : this._background
   }
-  
-  // Compute root style respecting 'fill'|'hug'|<size> for width/height.
-  private getRootContainerStyle(): ViewStyle {
-    // const { width, height } = this.props;
+
+  private isAutoLayout() {
+    const { direction, wrap, gap, alignment, columngap } = this.props;
+
+    /* Check if any of the new layout props are provided. If not, return an empty
+    style object to maintain backward compatibility. */
+    const isAutoLayoutPresent = 
+        direction !== undefined || 
+        wrap !== undefined || 
+        gap !== undefined || 
+        alignment !== undefined ||
+        columngap !== undefined;
+
+    return isAutoLayoutPresent;
+  }
+
+  private getDimensionStyle(direction?: string, isInnerView: boolean = false): ViewStyle {
     const baseStyle = this.styles.root || {};
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
-    const isRow = this.props?.direction === "row";
+    const isRow = direction === "row";
+
+    if(isInnerView) {
+      dimensionStyle.flexGrow = 1;  
+      return dimensionStyle;
+    }
 
     if (height === 'fill') {
-      if (isRow) {
-        dimensionStyle.alignSelf = 'stretch';        
+      if(!this.props?.['parent-direction']) {
+        dimensionStyle.height = '100%';
       } else {
-        dimensionStyle.flexGrow = 1;                 
+        if (isRow) {
+          dimensionStyle.alignSelf = 'stretch';        
+        } else {
+          dimensionStyle.flexGrow = 1;                 
+        }
+        dimensionStyle.height = undefined;
       }
-      dimensionStyle.height = undefined;
     } 
-    else if (height === 'hug') {
+    else if (height === 'hug' || height === undefined) {
       if (isRow) {
         dimensionStyle.alignSelf = 'flex-start';     
       } else {
@@ -103,11 +125,11 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     if (width === 'fill') {
       if (isRow) {
-        dimensionStyle.width = '100%';               
+        dimensionStyle.flexGrow = 1;                
       } else {
         dimensionStyle.alignSelf = 'stretch';       
-        dimensionStyle.width = undefined;
       }
+      dimensionStyle.width = undefined;
     } 
     else if (width === 'hug') {
       if (isRow) {
@@ -117,19 +139,56 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       }
       dimensionStyle.width = undefined;
     }
+    else if (width === undefined) {
+      if (isRow) {
+        dimensionStyle.flexGrow = 0;                 
+      } else {
+        dimensionStyle.alignSelf = 'stretch';       
+      }
+      dimensionStyle.width = undefined;
+    }
     else if (width) {
       const num = (typeof width === 'string' && width.endsWith('%')) ? width : parseFloat(width);
       dimensionStyle.width = (isNaN(num as number) ? width : num) as DimensionValue;
     }
 
-    const styleWithResize = {
-      ...baseStyle,
-      ...dimensionStyle,
-    };
+    return dimensionStyle;
+  }
 
-    return this._showSkeleton
-      ? { ...styleWithResize, ...this.styles.skeleton?.root }
-      : styleWithResize;
+  private getGapStyle(): ViewStyle {
+    const { direction, wrap, gap, alignment, columngap } = this.props;
+
+    /* Check if any of the new layout props are provided. If not, return an empty
+    style object to maintain backward compatibility. */
+    const isAutoLayout = this.isAutoLayout();
+
+    if (!isAutoLayout) {
+      return {};
+    }
+    const finalGap = gap ?? 4;
+    const finalDirection = direction ?? 'row';
+    const finalAlignment = alignment ?? 'top-left';
+
+    const isAutoGap = finalGap === 'auto';
+    const isRow = finalDirection === 'row';
+
+    const layoutStyle: ViewStyle = {};
+
+    if (isAutoGap) {
+      const alignConfig = alignmentMatrixAuto[finalAlignment] || alignmentMatrixAuto['start'];
+      layoutStyle.justifyContent = alignConfig.justifyContent as ViewStyle['justifyContent'];
+      layoutStyle.alignItems = alignConfig.alignItems as ViewStyle['alignItems'];
+    } else {
+      if (isRow) {
+        // For a row, the main-axis gap (between items) is columnGap.
+        layoutStyle.columnGap = Number(finalGap);
+      } else {
+        // For a column, the main-axis gap (between items) is rowGap.
+        layoutStyle.rowGap = Number(finalGap);
+      }
+    }
+
+    return layoutStyle;
   }
 
   // Compute content layout (flexDirection, wrap, gap, justifyContent, alignItems).
@@ -138,14 +197,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     /* Check if any of the new layout props are provided. If not, return an empty
     style object to maintain backward compatibility. */
-    const useNewLayoutSystem = 
-        direction !== undefined || 
-        wrap !== undefined || 
-        gap !== undefined || 
-        alignment !== undefined ||
-        columngap !== undefined;
-
-    if (!useNewLayoutSystem) {
+    if (!this.isAutoLayout()) {
       return {};
     }
 
@@ -160,25 +212,11 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const isWrap = finalWrap === 'true' || finalWrap === true;
 
     const layoutStyle: ViewStyle = {
-      flexDirection: finalDirection,
+      // flexDirection: finalDirection,
       flexWrap: isWrap && isRow ? 'wrap' : 'nowrap',
     };
 
-    if (isAutoGap) {
-      const alignConfig =
-        alignmentMatrixAuto[finalAlignment] || alignmentMatrixAuto['start'];
-      layoutStyle.justifyContent =
-        alignConfig.justifyContent as ViewStyle['justifyContent'];
-      layoutStyle.alignItems =
-        alignConfig.alignItems as ViewStyle['alignItems'];
-    } else {
-      if (isRow) {
-        // For a row, the main-axis gap (between items) is columnGap.
-        layoutStyle.columnGap = Number(finalGap);
-      } else {
-        // For a column, the main-axis gap (between items) is rowGap.
-        layoutStyle.rowGap = Number(finalGap);
-      }
+    if (!isAutoGap) {
       const alignConfig =
         alignmentMatrixFixed[finalAlignment] || alignmentMatrixFixed['top-left'];
 
@@ -201,6 +239,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     return {
       ...layoutStyle,
+      ...this.getGapStyle()
     };
   }
   
@@ -244,9 +283,16 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     }
   }
 
-  private renderStickyContent(props: WmContainerProps, dimensions: ViewStyle, styles: ViewStyle, autoLayoutStyle: ViewStyle) {
+  private renderStickyContent(props: WmContainerProps, dimensions: ViewStyle, styles: ViewStyle) {
     const { stickyContainerVisibility } = this.state;
     const { positioningStyles } = getParentStyles(this);
+    const autoLayoutStyle = this.getContentContainerStyle();
+    const directionStyle: ViewStyle= {};
+    if(this.props?.direction) {
+      directionStyle.flexDirection = this.props?.direction;
+    }
+    const autoLayoutDimensionsInner = this.getDimensionStyle(this.props?.direction, true);
+    const isAutoLayout = this.isAutoLayout();
 
     return (
       <>
@@ -256,22 +302,23 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
             theme={this.theme}
             style={[
               this.styles.sticky,
-              { backgroundColor: styles.backgroundColor }
+              { backgroundColor: styles.backgroundColor },
+              isAutoLayout ? directionStyle : {}
             ]}
             positionStyles={positioningStyles}
             show={props.show as boolean}
           >
-            <View style={[dimensions as ViewStyle, { backgroundColor: styles.backgroundColor }, this.styles.content, autoLayoutStyle]}>
+            <View style={[isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle, { backgroundColor: styles.backgroundColor }, this.styles.content, isAutoLayout ? autoLayoutStyle : {}]}>
               {this.renderContent(props)}
             </View>
           </StickyContainer>
         ) : <></>}
         <Animated.View 
           style={[
-            dimensions as ViewStyle, 
+            isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle, 
             { opacity: this.stickyContainerOpacity }, 
             this.styles.content,
-            autoLayoutStyle
+            isAutoLayout ? autoLayoutStyle : {}
           ]} 
           ref={this.containerRef}
         >
@@ -282,13 +329,19 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
   }
 
   renderWidget(props: WmContainerProps) {
-    const rootStyle = this.getRootContainerStyle();
     const autoLayoutStyle = this.getContentContainerStyle();
+    const directionStyle: ViewStyle= {};
+    if(this.props?.direction) {
+      directionStyle.flexDirection = this.props?.direction;
+    }
 
     const dimensions: ViewStyle = {
-      width: rootStyle.width ? '100%' : undefined,
-      height: rootStyle.height ? '100%' : undefined
+      width: this.styles.root.width ? '100%' : undefined,
+      height: this.styles.root.height ? '100%' : undefined
     };
+
+    const autoLayoutDimensions = this.getDimensionStyle(this.props?.direction);
+    const autoLayoutDimensionsInner = this.getDimensionStyle(this.props?.direction, true);
 
     const styles = this._showSkeleton ? {
       ...this.styles.root,
@@ -298,15 +351,17 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     if (props.sticky) {
       this.isSticky = true;
     }
+
+    const isAutoLayout = this.isAutoLayout();
     return (
       <SafeAreaInsetsContext.Consumer>
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
           this.insets = insets;
           return (
-            <Animatedview 
+              <Animatedview 
               entryanimation={props.animation} 
               delay={props.animationdelay} 
-              style={rootStyle}
+              style={[styles, isAutoLayout ? {...this.getDimensionStyle(this.props?.['parent-direction']), ...directionStyle} : {}]}
               onLayout={(event: LayoutChangeEvent, ref: React.RefObject<View>) => {
                 this.handleLayout(event, ref);
               }}
@@ -315,27 +370,30 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
               <Tappable 
                 {...this.getTestPropsForAction()} 
                 target={this} 
-                styles={dimensions} 
+                styles={[isAutoLayout ? { ...autoLayoutDimensions, ...directionStyle } : dimensions]} 
                 disableTouchEffect={this.state.props.disabletoucheffect}
               >
-                {props.sticky ? (
-                  this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
-                ) : !props.scrollable ? (
-                  <View style={[
-                    dimensions as ViewStyle, 
-                    this.styles.content,
-                    autoLayoutStyle]}>
-                    {this.renderContent(props)}
-                  </View>
-                ) : (
-                  <ScrollView 
-                    style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
-                    onScroll={(event) => this.notify('scroll', [event])}
-                    scrollEventThrottle={48}
-                  >
-                    {this.renderContent(props)}
-                  </ScrollView>
-                )}
+                  {props.sticky ? (
+                    this.renderStickyContent(props, dimensions, styles)
+                  ) : !props.scrollable ? (
+                    <View style={[
+                      isAutoLayout ? autoLayoutDimensionsInner : dimensions, 
+                      this.styles.content,
+                      isAutoLayout ? { ...directionStyle, ...autoLayoutStyle } : {},
+                      ]}>
+                      {this.renderContent(props)}
+                    </View>
+                  ) : (
+                    <ScrollView 
+                      style={[isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle,
+                        this.styles.content,
+                        isAutoLayout ? {...directionStyle, ...autoLayoutStyle } : {} ]}
+                      onScroll={(event) => this.notify('scroll', [event])}
+                      scrollEventThrottle={48}
+                    >
+                      {this.renderContent(props)}
+                    </ScrollView>
+                  )}
               </Tappable>
             </Animatedview>
           );

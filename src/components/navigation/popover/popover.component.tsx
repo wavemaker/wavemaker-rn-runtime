@@ -209,6 +209,7 @@ export default class WmPopover extends BaseComponent<WmPopoverProps, WmPopoverSt
                 modalService.showModal(this.prepareModalOptions(props.type === 'action-sheet' ?  (
                   <Animated.View style= {[styles.popover,{ height: this.dragY }]} {...this.panResponder.panHandlers}>
                     <GestureHandlerRootView>
+                    {this.state.props.draghandle ? <WmIcon iconclass="wi wi-minus" styles={this.styles.draghandleicon}/> : null}
                   {this.renderPopoverContent(props, styles, dimensions)}
                   </GestureHandlerRootView>
                     </Animated.View>

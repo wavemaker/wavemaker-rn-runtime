@@ -2,7 +2,6 @@ import React from 'react';
 import { Dimensions, Platform, StatusBar, Text, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { find, isEmpty, isString } from 'lodash';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import injector from '@wavemaker/app-rn-runtime/core/injector';
 import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 
@@ -22,6 +21,7 @@ import { BackgroundComponent } from '@wavemaker/app-rn-runtime/styles/background
 import { createSkeleton } from '@wavemaker/app-rn-runtime/components/basic/skeleton/skeleton.component';
 import { WmSkeletonStyles } from '../../basic/skeleton/skeleton.styles';
 import { PopoverPosition } from '../../navigation/popover/popover.component';
+import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
 
 export class WmSelectState extends BaseDatasetState<WmSelectProps> {
   modalOptions = {} as ModalOptions;

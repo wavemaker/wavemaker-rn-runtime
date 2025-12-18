@@ -97,10 +97,12 @@ export class Theme {
         return injector.get<AppConfig>('APP_CONFIG');
     }
 
-    public enableTrace(flag: boolean) {
+    public enableTrace(flag: boolean, resetCache: boolean = true) {
         this.traceEnabled = flag;
-        this.reset();
-        this.children.forEach(t => t.enableTrace(flag));
+        if (resetCache && resetCache !== 'false' as any){ 
+            this.reset(); 
+        }
+        this.children.forEach(t => t.enableTrace(flag, resetCache));
     }
 
     public subscribe(event: ThemeEvent, fn: Function) {
