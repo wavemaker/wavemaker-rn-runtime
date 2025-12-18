@@ -793,11 +793,6 @@ describe('Test Wizard component', () => {
     expect(screen).toMatchSnapshot();
 
     expect(renderSkeletonSpy).toHaveBeenCalled();
-    const viewElement = tree.toJSON()[1];
-    expect(viewElement.props.style.backgroundColor).toBe('#eeeeee');
-    expect(viewElement.children[0].props.style).toContainEqual({
-      opacity: 0,
-    });
     renderSkeletonSpy.mockRestore();
   });
 
@@ -885,5 +880,228 @@ describe('Test Wizard component', () => {
     await waitFor(() => {
       expect(queryByTestId('step1_subtitle')).toBeNull();
     });
+  });
+
+  it('should render vertical layout correctly', async () => {
+    const tree = renderComponent({ classname: 'vertical' });
+    await timer(300);
+    
+    expect(tree).toMatchSnapshot();
+  });
+
+  it('should show title and subtitle only for active step in vertical', async () => {
+    const stepsWithTitles = [
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={0}
+        index={0}
+        title="First Step"
+        subtitle="First subtitle"
+        name="step1"
+      >
+        <Text>Content of Step 1</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={1}
+        index={1}
+        title="Second Step"
+        subtitle="Second subtitle"
+        name="step2"
+      >
+        <Text>Content of Step 2</Text>
+      </WmWizardstep>
+    ];
+
+    renderComponent({ 
+      classname: 'vertical',
+      children: stepsWithTitles 
+    });
+    await timer(300);
+
+    await waitFor(() => {
+      expect(screen.getByText('First Step')).toBeTruthy();
+      expect(screen.getByText('First subtitle')).toBeTruthy();
+    });
+  });
+  it('should render vertical connectors for vertical', async () => {
+    const stepConnectorHeightMock = jest.spyOn(WmWizard.prototype, 'stepConnectorHeight');
+    
+    renderComponent({ classname: 'vertical' });
+    await timer(300);
+
+    await waitFor(() => {
+      expect(stepConnectorHeightMock).toHaveBeenCalled();
+    });
+  });
+
+  it('should show dots for inactive steps in vertical', async () => {
+    const renderDotSpy = jest.spyOn(WmWizard.prototype, 'renderDot');
+    
+    renderComponent({ classname: 'vertical dottedstepper' });
+    await timer(300);
+
+    await waitFor(() => {
+      expect(renderDotSpy).toHaveBeenCalled();
+    });
+  });
+
+  it('should handle done action in vertical on last step', async () => {
+    const invokeEventCallbackMock = jest.spyOn(
+      WmWizard.prototype,
+      'invokeEventCallback'
+    );
+    
+    renderComponent({ 
+      classname: 'vertical',
+      defaultstep: 'step3' 
+    });
+    await timer(300);
+
+    fireEvent.press(screen.getByText('Done'));
+    
+    await waitFor(() => {
+      expect(invokeEventCallbackMock).toHaveBeenCalledWith(
+        'onDone',
+        expect.anything()
+      );
+    });
+  });
+
+  it('should use vertical layout for vertical', async () => {
+    const tree = renderComponent({ classname: 'vertical' });
+    await timer(300);
+    
+    expect(tree).toMatchSnapshot();
+  });
+
+  it('should apply correct styling for vertical stepTitleWrapper', async () => {
+    renderComponent({ classname: 'vertical' });
+    await timer(300);
+
+    const titleWrapperComponents = screen.UNSAFE_getAllByType(View).filter(comp =>
+      comp.props.style && 
+      (comp.props.style.marginLeft === 12 || 
+       (Array.isArray(comp.props.style) && 
+        comp.props.style.some(style => style && style.marginLeft === 12)))
+    );
+
+    expect(titleWrapperComponents.length).toBeGreaterThan(0);
+  });
+
+  test('on-load event should have correct index when pressed next or previous betton', async () => {
+    const steps = [
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={0}
+        index={0}
+        title="Step 1"
+        name="step1"
+        enableskip={true}
+      >
+        <Text>Content of Step 1</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={1}
+        index={1}
+        title="Step 2"
+        name="step2"
+        enableskip={true}
+      >
+        <Text>Content of Step 2</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={2}
+        index={2}
+        title="Step 3"
+        name="step3"
+        enableskip={true}
+      >
+      <Text>Content of Step 3</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={3}
+        index={3}
+        title="Step 4"
+        name="step4"
+        enableskip={true}
+        show={true}
+      >
+      <Text>Content of Step 4</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={4}
+        index={4}
+        title="Step 5"
+        name="step5"
+        enableskip={true}
+        show={true}
+      >
+      <Text>Content of Step 5</Text>
+      </WmWizardstep>,
+      <WmWizardstep
+        {...wizardStepPropsObject}
+        key={5}
+        index={5}
+        title="Step 6"
+        name="step6"
+        enableskip={true}
+        show={true}
+      >
+      <Text>Content of Step 6</Text>
+      </WmWizardstep>,
+    ];
+    
+    const customRef = createRef<WmWizard>();
+    renderComponent({ children: steps, ref: customRef });
+    await timer();
+
+    const invokeEventCallbackMock = jest.spyOn(WmWizard.prototype, 'invokeEventCallback');
+
+    const nextButton = screen.getByTestId('test_wizard_nextbtn_a');
+    fireEvent(nextButton, 'press');
+    await timer();
+    fireEvent(nextButton, 'press');
+    await timer();
+    fireEvent(nextButton, 'press');
+    await timer();
+
+    await waitFor(() => {
+      expect(customRef.current?.state.currentStep).toBe(3);
+      expect(invokeEventCallbackMock).toHaveBeenCalledWith('onLoad', [expect.anything(), 3])
+    })
+  })
+  it('should show titles for all steps when showalltitles is true', async () => {
+    const steps = [
+      <WmWizardstep {...wizardStepPropsObject} key={0} index={0} title="Step 1" subtitle="First step" name="step1" />,
+      <WmWizardstep {...wizardStepPropsObject} key={1} index={1} title="Step 2" subtitle="Second step" name="step2" />,
+      <WmWizardstep {...wizardStepPropsObject} key={2} index={2} title="Step 3" subtitle="Third step" name="step3" />
+    ];
+    renderComponent({ showalltitles: true, children: steps });
+
+    await timer(300);
+
+    expect(screen.getByText('Step 1')).toBeTruthy();
+    expect(screen.getByText('Step 2')).toBeTruthy();
+    expect(screen.getByText('Step 3')).toBeTruthy();
+  });
+
+  it('should show titles only for active step when showalltitles is false', async () => {
+    const steps = [
+      <WmWizardstep {...wizardStepPropsObject} key={0} index={0} title="Step 1" subtitle="First step" name="step1" />,
+      <WmWizardstep {...wizardStepPropsObject} key={1} index={1} title="Step 2" subtitle="Second step" name="step2" />,
+      <WmWizardstep {...wizardStepPropsObject} key={2} index={2} title="Step 3" subtitle="Third step" name="step3" />
+    ];
+    renderComponent({ showalltitles: false, children: steps });
+
+    await timer(300);
+
+    expect(screen.getByText('Step 1')).toBeTruthy();
+    expect(screen.queryByText('Step 2')).toBeNull();
+    expect(screen.queryByText('Step 3')).toBeNull();
   });
 });

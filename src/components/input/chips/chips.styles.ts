@@ -1,4 +1,4 @@
-import { TextStyle, ViewStyle } from 'react-native';
+import { TextStyle } from 'react-native';
 import BASE_THEME, { AllStyle } from '@wavemaker/app-rn-runtime/styles/theme';
 import { BaseStyles, defineStyles } from '@wavemaker/app-rn-runtime/core/base.component';
 import { WmSearchStyles } from '@wavemaker/app-rn-runtime/components/basic/search/search.styles';
@@ -12,7 +12,8 @@ export type WmChipsStyles = BaseStyles & {
   chipsWrapper: AllStyle;
   search: WmSearchStyles;
   searchContainer: AllStyle;
-  activeChip: BaseStyles;
+  activeChip: AllStyle;
+  activeChipLabel: TextStyle;
   clearIcon: WmIconStyles;
   doneIcon: WmIconStyles;
   imageStyles: WmPictureStyles;
@@ -22,6 +23,14 @@ export type WmChipsStyles = BaseStyles & {
   inputchipclear: WmIconStyles;
   inputchipLabelwithicon:TextStyle;
   inputchipLabelwithclear:TextStyle;
+  leftIcon: WmIconStyles;
+  rightIcon: WmIconStyles;
+  activeLeftIcon: WmIconStyles;
+  activeRightIcon: WmIconStyles;
+  leftBadge: BaseStyles;
+  rightBadge: BaseStyles;
+  activeLeftBadge: BaseStyles;
+  activeRightBadge: BaseStyles;
 };
 
 export const DEFAULT_CLASS = 'app-chips';
@@ -103,15 +112,13 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         borderColor: themeVariables.chipborderColor
       },
       activeChip: {
-        root: {
-          backgroundColor: themeVariables.chipSelectedContainerColor,
-          borderColor: themeVariables.chipSelectedOutlineColor,
-          borderWidth: 0
-        } as ViewStyle,
-        text: {
-          color: themeVariables.chipActiveTextColor
-        } as TextStyle,
-      } as BaseStyles,
+        backgroundColor: themeVariables.chipSelectedContainerColor,
+        borderColor: themeVariables.chipSelectedOutlineColor,
+        borderWidth: 0
+      },
+      activeChipLabel: {
+        color: themeVariables.chipActiveTextColor
+      },
       searchContainer: {
         width: '100%',
         flexDirection: 'column'
@@ -154,6 +161,71 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
           minHeight: 32,
         }
       } as any as WmSkeletonStyles,
+      leftIcon: {
+        icon: {
+          marginRight: 0,
+          fontSize: 16,
+          color: themeVariables.chipDefaultTextColor,
+          marginBottom: 3
+        }
+      } as WmIconStyles,
+      rightIcon: {
+        icon: {
+          marginLeft: 0,
+          fontSize: 16,
+          color: themeVariables.chipDefaultTextColor,
+          marginBottom: 3
+        }
+      } as WmIconStyles,
+      activeLeftIcon: {
+        icon: {
+          marginRight: 0,
+          fontSize: 16,
+          paddingLeft: 8,
+          color: themeVariables.chipActiveTextColor,
+          marginBottom: 3
+        }
+      } as WmIconStyles,
+      activeRightIcon: {
+        icon: {
+          marginLeft: 0,
+          fontSize: 16,
+          marginBottom: 3,
+          color: themeVariables.chipActiveTextColor,
+        }
+      } as WmIconStyles,
+      leftBadge: {
+        text: {
+          fontSize: 14,
+          marginRight: 0,
+          marginTop: 3,
+          fontFamily: themeVariables.baseFont,
+          fontWeight: '500',
+          color: themeVariables.chipDefaultTextColor,
+        }
+      } as BaseStyles,
+      rightBadge: {
+        text: {
+          fontSize: 14,
+          marginLeft: 0,
+          marginTop: 3,
+          fontFamily: themeVariables.baseFont,
+          fontWeight: '500',
+          color: themeVariables.chipDefaultTextColor,
+        }
+      } as BaseStyles,
+      activeLeftBadge: {
+        text: {
+          color: themeVariables.chipActiveTextColor,
+          marginTop: 3
+        }
+      } as BaseStyles,
+      activeRightBadge: {
+        text: {
+          color: themeVariables.chipActiveTextColor,
+          marginTop: 3
+        }
+      } as BaseStyles,
   });
 
   addStyle(DEFAULT_CLASS, '', defaultStyles);

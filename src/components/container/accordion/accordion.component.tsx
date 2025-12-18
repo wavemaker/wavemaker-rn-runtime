@@ -43,7 +43,7 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
   removeAccordionPane(accordionPane: WmAccordionpane){
     const index = this.accordionPanes.findIndex(t => t.paneId === accordionPane.paneId);
     if (index >= 0) {
-      this.accordionPanes.splice(index, 1); 
+      this.accordionPanes.splice(index, 1);
       this.newIndex--;
     }
   }
@@ -58,23 +58,28 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
     this.toggle(i + 1, false);
   }
 
+  private getExpandCollapseIconClass(isExpanded: boolean, useChevron: boolean, expandedIcon?: string, collapsedIcon?: string): string {
+    const expandedIconClass = expandedIcon || (useChevron ? 'wi wi-chevron-down' : 'wi wi-minus');
+    const collapsedIconClass = collapsedIcon || (useChevron ? 'wi wi-chevron-up' : 'wi wi-plus');
+    return isExpanded ? expandedIconClass : collapsedIconClass;
+  }
+
   expandCollapseIcon(item: any, index: number, showBadge = true, showIcon = true, useChevron = true, isExpanded = false) {
     const widgetProps = item.props;
     //@ts-ignore
     const badge = showBadge && widgetProps.badgevalue != undefined ? (
       <Badge style={[
         this.styles.badge,
-        isExpanded ? this.styles.activeBadge: null,
+        isExpanded ? this.styles.activeBadge : null,
         this.styles[widgetProps.badgetype || 'default']]}
         {...this.getTestProps('badge'+index)}>
         {widgetProps.badgevalue}
       </Badge>): null;
-    let iconclass = null;
-    if (useChevron) {
-      iconclass = isExpanded ? 'wi wi-chevron-down' : 'wi wi-chevron-up';
-    } else {
-      iconclass = isExpanded ? 'wi wi-minus' : 'wi wi-plus';
-    }
+
+    const expandedIconOverride = this.state.props.expandediconclass;
+    const collapsedIconOverride = this.state.props.collapsediconclass;
+    const iconclass = this.getExpandCollapseIconClass(isExpanded, useChevron, expandedIconOverride, collapsedIconOverride);
+
     return (<View style={{flexDirection: 'row'}}>
             {badge}
             {showIcon ? (
@@ -89,13 +94,18 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
   renderAccordionpane(item: any, index: any, accordionpanes: any[] = []) {
     const showIconOnLeft = this.styles.leftToggleIcon.root.width !== undefined;
     const isExpanded = this.state.isExpanded[index];
-    const titleIconStyles = this.theme.mergeStyle(this.styles.icon, this.styles.titleIcon)
+    const titleIconStyles = this.theme.mergeStyle(this.styles.icon, this.styles.titleIcon, isExpanded ? this.styles.activeTitleIcon : null);
+    const conditionalClass = item.props.classname;
+    const conditionalStyles = conditionalClass ? this.theme.getStyle(conditionalClass) : {};
+    const dynamicTextStyles = conditionalStyles.text || {};
+    const dynamicActiveHeaderStyles = conditionalStyles.activeHeaderTitle || {};
+
+    const subheading = item.props.subheading ?? item.props.description;
     return item.props.show != false ? (
-      <View 
-        style={this.styles.pane} 
+      <View
+        style={this.styles.pane || null}
         key={item.props.title}
         onLayout={(event) => this.handleLayout(event)}
-        className={isExpanded ? 'active': ''}
       >
         <TouchableOpacity key={'accordionpane_' + (index + 1)}
               {...this.getTestPropsForAction(`header${index}`)}
@@ -107,34 +117,38 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
           {this.expandCollapseIcon(item, index, false, showIconOnLeft, true, isExpanded)}
           {item.props.iconclass ? <WmIcon id={this.getTestId('icon')} styles={titleIconStyles} name={item.props.name + '_icon'} iconclass={item.props.iconclass}></WmIcon>: null}
           <View style={{flexDirection: 'column', flex: 1, justifyContent: 'center'}}>
-            {this._showSkeleton ? 
-             <WmLabel 
+            {this._showSkeleton ?
+             <WmLabel
                showskeleton={true}
                styles={{
                 root: [
                   this.styles.text,
-                  this.styles.heading
+                  this.styles.header
                 ]
-              }} 
-              caption={isDefined(item.props.title) ? item.props.title : 'Title'}/> :  
-             <Text 
+              }}
+              caption={isDefined(item.props.title) ? item.props.title : 'Title'}/> :
+             <Text
                 style={[
                   this.styles.text,
                   this.styles.heading,
-                  isExpanded ? this.styles.activeHeaderTitle : {}]}
+                  isExpanded ? this.styles.activeHeaderTitle : {},
+                  dynamicTextStyles,
+                  isExpanded ? dynamicActiveHeaderStyles : {}
+                ]}
                   {...this.getTestPropsForAction(`header${index}_title`)}
                   accessibilityRole='header'>
                     {isDefined(item.props.title) ? item.props.title : 'Title'}
-            </Text>} 
-            {item.props.description ? 
-              (this._showSkeleton ? 
-              <WmLabel 
-                styles={{root: this.styles.subheading}} 
-                showskeleton={true} 
-                caption={item.props.description} /> : 
+            </Text>
+            }
+            {subheading ?
+              (this._showSkeleton ?
+              <WmLabel
+                styles={{root: this.styles.subheading}}
+                showskeleton={true}
+                caption={subheading} /> :
               <Text style={this.styles.subheading}
                 {...this.getTestPropsForAction(`header${index}_description`)}>
-                  {item.props.description}
+                  {subheading}
                </Text>) : null }
           </View>
           {this.expandCollapseIcon(item, index, true, !showIconOnLeft, true, isExpanded)}
@@ -188,8 +202,8 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
 
   protected getBackground(): React.JSX.Element | null {
     return this._showSkeleton ? null : this._background
-  } 
-  
+  }
+
   public renderSkeleton(props: WmAccordionProps): React.ReactNode {
     const accordionpanes = props.children;
       if(!props.showskeletonchildren) {

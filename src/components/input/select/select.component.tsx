@@ -1,7 +1,9 @@
 import React from 'react';
-import { Dimensions, LayoutChangeEvent, StatusBar, Text, View } from 'react-native';
+import { Dimensions, Platform, StatusBar, Text, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { find, isEmpty, isString } from 'lodash';
+import injector from '@wavemaker/app-rn-runtime/core/injector';
+import AppConfig from '@wavemaker/app-rn-runtime/core/AppConfig';
 
 import WmSelectProps from './select.props';
 import { DEFAULT_CLASS, WmSelectStyles } from './select.styles';
@@ -19,6 +21,7 @@ import { BackgroundComponent } from '@wavemaker/app-rn-runtime/styles/background
 import { createSkeleton } from '@wavemaker/app-rn-runtime/components/basic/skeleton/skeleton.component';
 import { WmSkeletonStyles } from '../../basic/skeleton/skeleton.styles';
 import { PopoverPosition } from '../../navigation/popover/popover.component';
+import { SafeAreaInsetsContext, EdgeInsets } from 'react-native-safe-area-context';
 
 export class WmSelectState extends BaseDatasetState<WmSelectProps> {
   modalOptions = {} as ModalOptions;
@@ -26,6 +29,7 @@ export class WmSelectState extends BaseDatasetState<WmSelectProps> {
   selectedValue: any = '';
   position={} as PopoverPosition;
   selectWidth:number = 0;
+  positionReady:boolean = false;
 }
 
 export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSelectState, WmSelectStyles> {
@@ -35,13 +39,26 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
   view: View = null as any;
   public widgetRef: Text | null = null;
   private isDefaultValue: boolean = true;
+  private safeAreaInsets = { top: 0, bottom: 0, left: 0, right: 0 };
+  private isMounted: boolean = true;
+  private isComputing: boolean = false;
+
+  componentWillUnmount() {
+    this.isMounted = false;
+    super.componentWillUnmount?.();
+  }
 
   onPress(event: any) {
     if (this.state.props.disabled) {
       return;
     }
-    if (!this.state.isOpened) {
-      this.showPopover();
+    if (!this.state.isOpened && !this.isComputing) {
+      this.isComputing = true;
+      try {
+        this.showPopover();
+      } finally {
+        this.isComputing = false;
+      }
     }
     this.invokeEventCallback('onFocus', [event, this.proxy]);
   }
@@ -60,24 +77,40 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
       }
   }
 
-  private computePosition = (e: LayoutChangeEvent) => {
-    const position = {} as PopoverPosition;
+  private computePosition = () => {
+    if (!this.view || !this.isMounted) return;
+    
+    this.view.measureInWindow((px, py, width, height) => {
       const windowDimensions = Dimensions.get('window');
-      this.view.measure((x, y, width, height, px, py) => {
-        let popoverwidth = this.state.selectWidth as any;
-        if (popoverwidth && isString(popoverwidth)) { 
-          popoverwidth = parseInt(popoverwidth);
-        }
-        this.isRTL ? position.right = px : position.left = px
-        
-        if (px + popoverwidth > windowDimensions.width) {
-          this.isRTL
+      const position = {} as PopoverPosition;
+      
+      let popoverwidth = this.state.selectWidth as any;
+      if (popoverwidth && isString(popoverwidth)) {
+        popoverwidth = parseInt(popoverwidth);
+      }
+      
+      this.isRTL ? position.right = px : position.left = px;
+      
+      if (px + popoverwidth > windowDimensions.width) {
+        this.isRTL
           ? (position.right = px + width - popoverwidth)
           : (position.left = px + width - popoverwidth);
-        }
-        position.top = py + height;
-        this.updateState({position: position} as WmSelectState);
-      });
+      }
+      
+      const appConfig = injector.get<AppConfig>('APP_CONFIG');
+      const isEdgeToEdge = !!appConfig?.edgeToEdgeConfig?.isEdgeToEdgeApp;
+      const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0;
+      const needsStatusBarAdjustment = Platform.OS === 'android' && this.safeAreaInsets.top > 0;
+      const yOffset = Platform.OS === 'ios' && !isEdgeToEdge ? this.safeAreaInsets.top : 0;
+      
+      position.top = py + height - yOffset + (needsStatusBarAdjustment ? statusBarHeight : 0);
+      
+      this.updateState({
+        position,
+        positionReady: true,
+        selectWidth: width
+      } as WmSelectState);
+    });
   };
 
   prepareModalOptions(content: React.ReactNode, styles: WmSelectStyles, modalService: ModalService) {
@@ -96,14 +129,22 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
         }, 0);
       }
       this.invokeEventCallback('onBlur', [{}, this.proxy]);
-      this.setState({ isOpened: false, modalOptions: {} as ModalOptions } as WmSelectState);
+      this.setState({ 
+        isOpened: false, 
+        positionReady: false,
+        modalOptions: {} as ModalOptions 
+      } as WmSelectState);
     };
     this.hide = () => modalService.hideModal(this.state.modalOptions);
     return o;
   }
 
   public showPopover = () => {
-      this.updateState({ isOpened: true } as WmSelectState);
+    const isDropdown = this.state.props.classname?.includes('select-dropdown');
+    if (isDropdown) {
+      this.computePosition();
+    }
+    this.updateState({ isOpened: true } as WmSelectState);
   };
 
   public hide = () => {};
@@ -121,14 +162,17 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
   renderSelect() {
     const props = this.state.props;
     const select = this.styles.root as any;
+    const foundationStyle = this.theme.getStyle('app-input');
     return (
       /*
        * onLayout function is required.
        * https://github.com/naoufal/react-native-accordion/pull/19/files
        */
       <View
-        style={[this.styles.root, this.state.isValid ? {} : this.styles.invalid, { backgroundColor: props.disabled ? this.styles.disabledText.backgroundColor : this.styles.root.backgroundColor}, 
-          this._showSkeleton ? { justifyContent: 'space-between' } : {}]}
+        style={[this.styles.root, this.state.isValid ? {} : this.styles.invalid, 
+          { backgroundColor: props.disabled ? this.styles.disabledText.backgroundColor : this.styles.root.backgroundColor}, 
+          this._showSkeleton ? { justifyContent: 'space-between' } : {},
+          props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {}]}
         ref={(ref) => {
           this.view = ref as View;
         }}
@@ -225,44 +269,52 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
     if (isDropdown && this.state.selectWidth) {
         styles.modalContent.width = this.styles.dropdown.width || this.state.selectWidth;
     }
+
     return (
-      <View 
-        onLayout={(event) => {
-          isDropdown ? this.computePosition(event) : ()=>{}
-          this.handleLayout(event)
+      <SafeAreaInsetsContext.Consumer>
+        {(insets) => {
+          if (insets) {
+            this.safeAreaInsets = insets;
+          }
+          return (
+            <View 
+              onLayout={(event) => {
+                this.handleLayout(event);
+              }}
+              style={[this.styles.rootWrapper]}>
+              {this._background}
+              {this.renderSelect()}
+              {this.state.isOpened && (isDropdown ? this.state.positionReady : true) ? (
+              <ModalConsumer>
+                {(modalService: ModalService) => {
+                  const items = this.state.dataItems;
+                  modalService.showModal(
+                    this.prepareModalOptions(
+                      <ScrollView style={ isDropdown ?[{width : this.state.selectWidth},this.styles.dropdown]:{width: '100%', maxHeight: Dimensions.get('window').height - 64 - (StatusBar.currentHeight || 0)}} 
+                      contentContainerStyle={this.styles.dropDownContent}>
+                        {props.placeholder ?
+                          <View key={props.name + '_placeholder'} style={this.styles.placeholderText}>
+                            {this.renderSelectItem({}, 0, true, false)}
+                          </View>
+                          : null}
+                          {items && items.map((item: any, index: number) => (
+                            <View key={item.key}>
+                              {this.renderSelectItem(item, index, false, index === items.length - 1)}
+                            </View>
+                          ))}
+                      </ScrollView>,
+                      isDropdown?styles:this.styles,
+                      modalService
+                    )
+                  );
+                  return null;
+                }}
+              </ModalConsumer>
+            ) : null}
+          </View>
+          );
         }}
-        style={[this.styles.rootWrapper]}
-      >
-        {this._background}
-        {this.renderSelect()}
-        {this.state.isOpened ? (
-          <ModalConsumer>
-            {(modalService: ModalService) => {
-              const items = this.state.dataItems;
-              modalService.showModal(
-                this.prepareModalOptions(
-                  <ScrollView style={ isDropdown ?[{width : this.state.selectWidth},this.styles.dropdown]:{width: '100%', maxHeight: Dimensions.get('window').height - 64 - (StatusBar.currentHeight || 0)}} 
-                  contentContainerStyle={this.styles.dropDownContent}>
-                    {props.placeholder ?
-                      <View key={props.name + '_placeholder'} style={this.styles.placeholderText}>
-                        {this.renderSelectItem({}, 0, true, false)}
-                      </View>
-                      : null}
-                      {items && items.map((item: any, index: number) => (
-                        <View key={item.key}>
-                          {this.renderSelectItem(item, index, false, index === items.length - 1)}
-                        </View>
-                      ))}
-                  </ScrollView>,
-                  isDropdown?styles:this.styles,
-                  modalService
-                )
-              );
-              return null;
-            }}
-          </ModalConsumer>
-        ) : null}
-      </View>
+      </SafeAreaInsetsContext.Consumer>
     );
   }
 }

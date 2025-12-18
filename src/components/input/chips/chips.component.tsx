@@ -127,18 +127,32 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
   }
 
   selectChip(chipItem: any) {
-    if (!chipItem.selected && this.state.props.maxsize > 0 && (this.state.chipsList.length === this.state.props.maxsize)) {
-      return;
+    const selectionMode = this.state.props.selectionmode || 'multiple';
+    if (selectionMode === 'single') {
+      // Single selection: deselect all others and select only the clicked one
+      forEach(this.state.dataItems, (item) => {
+        item.selected = (item.key === chipItem.key);
+      });
     }
-    chipItem.selected = !chipItem.selected;
+    else {
+      // Multiple selection: original working logic
+      if (!chipItem.selected && this.state.props.maxsize > 0 && (this.state.chipsList.length === this.state.props.maxsize)) {
+        return;
+      }
+      chipItem.selected = !chipItem.selected;
+      const selectedItem = find(this.state.dataItems, d => isEqual(d.key, chipItem.key));
+      if (selectedItem) {
+        selectedItem.selected = chipItem.selected;
+      }
+    }
+
     const newChipList: any = [];
-    const selectedItem = find(this.state.dataItems, d => isEqual(d.key, chipItem.key));
-    selectedItem.selected = chipItem.selected;
     forEach(this.state.dataItems, (item) => {
       if (item.selected) {
         newChipList.push(item);
       }
     });
+
     this.updateState({
       chipsList: newChipList
     } as WmChipsState);
@@ -233,6 +247,9 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
       },
       accessibilityRole: 'checkbox' as AccessibilityRole
     }
+
+
+
     return (
       <TouchableOpacity
         {...this.getTestPropsForAction('chip'+ index)}
@@ -241,7 +258,7 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
         style={[this.styles.chip,this.state.props.classname?.includes('template') && !this.state.props.classname?.includes('clear-btn')? this.styles.assistchip : this.styles.chip,
           this.state.props.classname?.includes('template') && this.state.props.classname?.includes('clear-btn')? this.styles.inputchipwithicon : this.styles.chip,
           this.state.props.classname?.includes('clear-btn') ? this.styles.inputchipwithclearicon : this.styles.chip,
-          isSelected ? this.styles.activeChip.root : null]}
+          isSelected ? this.styles.activeChip : null]}
         key={'chipitem_'+ index}
         onPress={() => {
           if (this.state.props.disabled || this.state.props.readonly) {
@@ -254,7 +271,7 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
           if (get(this.props, 'formfield')) {
             // @ts-ignore
             this.props.invokeEvent('onChipclick', [null, this, item]);
-            // @ts-ignore
+            // @ts-ignorex
             this.props.invokeEvent('onChipselect', [null, this, item]);
           } else {
             this.state.props.classname?.includes('template') || this.state.props.classname?.includes('clear-btn') ? null :
@@ -262,15 +279,96 @@ export default class WmChips extends BaseDatasetComponent<WmChipsProps, WmChipsS
             this.invokeEventCallback('onChipselect', [null, this, item]);
           }
         }}>
-          {
-            this.state.props.classname?.includes('template') || this.state.props.classname?.includes('clear-btn') ? this.rendertemplate(item,index) :
-          <>
-          {isSelected && this.isDefaultView() ? <WmIcon id={this.getTestId('checkicon')} iconclass={'wm-sl-l sl-check'} iconsize={16} styles={merge({}, this.styles.doneIcon, {icon: {color: isSelected ? this.styles.doneIcon.icon?.color : null}})} accessible={false}></WmIcon> : null}
-          { this._showSkeleton ? null : <WmPicture id={this.getTestId('chip'+ index + 'picture')} styles={this.styles.imageStyles} picturesource={item.imgSrc} shape='circle' accessible={false}></WmPicture>}
-          { this._showSkeleton ? <WmLabel styles={{root: {width: 50}}}/> :  <Text {...this.getTestPropsForAction('chip'+ index+'label')}style={[this.styles.chipLabel, isSelected ? this.styles.activeChip.text : null]}>{item.displayexp || item.displayfield}</Text>}
-          {!this.isDefaultView() && !(this.state.props.disabled||this.state.props.readonly) ? <WmIcon id={this.getTestId('clearbtn')} iconclass={'wi wi-clear'} iconsize={16} styles={this.styles.clearIcon} onTap={() => this.removeItem(item, index)} accessibilitylabel='clear' accessibilityrole='button'></WmIcon> : null}
+        {
+          this.state.props.classname?.includes('template') || this.state.props.classname?.includes('clear-btn') ? this.rendertemplate(item, index) :
+            <>
+              {/* Left Badge */}
+              {(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index)) ? (
+                <WmLabel
+                  id={this.getTestId('chip' + index + 'leftbadge')}
+                  styles={isSelected ? this.styles.activeLeftBadge : this.styles.leftBadge}
+                  caption={(this.state.props.getLeftBadge && this.state.props.getLeftBadge(index))}
+                />
+              ) : null}
+
+              {/* Selected Icon OR Left Icon (mutually exclusive) */}
+              {isSelected && this.isDefaultView() && !this.state.props.getLeftIconClassName ? (
+                <WmIcon
+                  id={this.getTestId('checkicon')}
+                  iconclass={this.state.props.selectediconclass || 'wm-sl-l sl-check'}
+                  iconsize={16}
+                  styles={merge({}, this.styles.doneIcon, {icon: {color: isSelected ? this.styles.activeChipLabel.color : null}})}
+                  accessible={false}
+                />
+              ) : (
+                (this.state.props.getLeftIconClassName && this.state.props.getLeftIconClassName(index)) ? (
+                  <WmIcon
+                    id={this.getTestId('chip' + index + 'lefticon')}
+                    iconclass={this.state.props.getLeftIconClassName && this.state.props.getLeftIconClassName(index)}
+                    iconsize={14}
+                    styles={isSelected ? this.styles.activeLeftIcon : this.styles.leftIcon}
+                    accessible={false}
+                  />
+                ) : null
+              )}
+
+              {/* Picture */}
+              {this._showSkeleton ? null : (
+                <WmPicture
+                  id={this.getTestId('chip' + index + 'picture')}
+                  styles={this.styles.imageStyles}
+                  picturesource={item.imgSrc}
+                  shape='circle'
+                  accessible={false}
+                />
+              )}
+
+              {/* Label */}
+              {this._showSkeleton ? (
+                <WmLabel styles={{root: {width: 50}}}/>
+              ) : (
+                <Text
+                  {...this.getTestPropsForAction('chip' + index + 'label')}
+                  style={[this.styles.chipLabel, isSelected ? this.styles.activeChipLabel : null]}
+                >
+                  {item.displayexp || item.displayfield}
+                </Text>
+              )}
+
+              {/* Right Badge */}
+              {(this.state.props.getRightBadge && this.state.props.getRightBadge(index)) ? (
+                <WmLabel
+                  id={this.getTestId('chip' + index + 'rightbadge')}
+                  styles={isSelected ? this.styles.activeRightBadge : this.styles.rightBadge}
+                  caption={(this.state.props.getRightBadge && this.state.props.getRightBadge(index))}
+                />
+              ) : null}
+
+              {/* Right Icon */}
+              {(this.state.props.getRightIconClassName && this.state.props.getRightIconClassName(index)) ? (
+                <WmIcon
+                  id={this.getTestId('chip' + index + 'righticon')}
+                  iconclass={(this.state.props.getRightIconClassName && this.state.props.getRightIconClassName(index))}
+                  iconsize={16}
+                  styles={isSelected ? this.styles.activeRightIcon : this.styles.rightIcon}
+                  accessible={false}
+                />
+              ) : null}
+
+              {/* Clear Button (only in non-default view) */}
+              {!this.isDefaultView() && !(this.state.props.disabled || this.state.props.readonly) ? (
+                <WmIcon
+                  id={this.getTestId('clearbtn')}
+                  iconclass={'wi wi-clear'}
+                  iconsize={16}
+                  styles={this.styles.clearIcon}
+                  onTap={() => this.removeItem(item, index)}
+                  accessibilitylabel='clear'
+                  accessibilityrole='button'
+                />
+              ) : null}
           </>
-          }
+        }
       </TouchableOpacity>
     )
   }

@@ -25,11 +25,11 @@ export default class WmProgressCircle extends BaseComponent<WmProgressCircleProp
     const height = e.nativeEvent.layout.height;
     let radius = this.state.radius;
     if (!width) {
-      radius = height;
+      radius = Math.floor(height);
     } else if (!height) {
-      radius = width;
+      radius = Math.floor(width);
     } else {
-      radius = Math.min(width, height);
+      radius = Math.floor(Math.min(width, height));
     }
     
     this.handleLayout(e)
@@ -59,7 +59,7 @@ export default class WmProgressCircle extends BaseComponent<WmProgressCircleProp
           lineCap={styles.progressValue.buttStyle || "butt"}
           backgroundColor={styles.progressCircle.backgroundColor}
           size={this.state.radius}>
-            {(fill) => (<View style={{alignItems: 'center'}}>
+            {(fill: any) => (<View style={{alignItems: 'center'}}>
                           <Text style={styles.text} {...this.getTestPropsForLabel('title')}>{ showText ? props.title || value : '' }</Text>
                           {showText && props.subtitle ? (<Text style={styles.subTitle} {...this.getTestPropsForLabel('subtitle')}>{ props.subtitle }</Text>) : null}
                         </View>)}  

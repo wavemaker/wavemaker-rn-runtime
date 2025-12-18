@@ -58,9 +58,9 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
   renderWidget(props: WmMessageProps) {
     const styles = this.theme.mergeStyle(this.theme.getStyle(`${props.type}-${props.variant}-message`), this.styles);
     return (
-    <Animatedview 
-      entryanimation={props.animation} 
-      delay={props.animationdelay} 
+    <Animatedview
+      entryanimation={props.animation}
+      delay={props.animationdelay}
       style={styles.root}
       onLayout={(event: LayoutChangeEvent) => this.handleLayout(event)}
       accessibilityProps={{...getAccessibilityProps(AccessibilityWidgetType.MESSAGE, props)}}
@@ -68,7 +68,7 @@ export default class WmMessage extends BaseComponent<WmMessageProps, WmMessageSt
       {this._background}
       <WmIcon
         id={this.getTestId('icon')}
-        iconclass={props.type && MESSAGE_ICONS[props.type]}
+        iconclass={props.messageiconclass || (props.type && MESSAGE_ICONS[props.type])}
         styles={styles.icon}
         accessible={false}></WmIcon>
       <View style={styles.message}>

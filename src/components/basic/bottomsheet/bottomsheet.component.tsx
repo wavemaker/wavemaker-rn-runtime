@@ -1,44 +1,158 @@
 import React, { createRef } from 'react';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
-import { View, Animated, PanResponder, Dimensions, TouchableWithoutFeedback, Platform, PanResponderGestureState, StatusBar, BackHandler, DimensionValue, KeyboardAvoidingView, Keyboard, EmitterSubscription, Modal } from 'react-native';
+import { View, PanResponder, Dimensions, TouchableWithoutFeedback, Platform, PanResponderGestureState, StatusBar, BackHandler, DimensionValue, KeyboardAvoidingView, Keyboard, EmitterSubscription, Modal, NativeEventSubscription, Pressable } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  withTiming,
+  runOnJS,
+  Easing,
+  SharedValue,
+  makeMutable,
+  cancelAnimation
+} from 'react-native-reanimated';
 import WmBottomsheetProps from './bottomsheet.props';
 import { DEFAULT_CLASS, WmBottomsheetStyles } from './bottomsheet.styles';
 import { createSkeleton } from '../skeleton/skeleton.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
+import { ModalProvider, ModalService, ModalOptions } from '@wavemaker/app-rn-runtime/core/modal.service';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+
+
+// Web-only: Runs all bottom sheet animations on the JS thread (sets useNativeDriver to false)
+// Prevents errors on web where native driver animations are not supported
+// Web - Animated api is used from animation
+if (Platform.OS === 'web') {
+  try {
+    const RN: any = require('react-native');
+    const RNAnimated: any = RN && RN.Animated;
+    if (RNAnimated && !RNAnimated.__wmPatchedNoNativeDriver) {
+      const wrap = (name: string) => {
+        const original = RNAnimated[name];
+        if (typeof original === 'function') {
+          RNAnimated[name] = (value: any, config: any) => {
+            const patched = { ...(config || {}), useNativeDriver: false };
+            return original(value, patched);
+          };
+        }
+      };
+      wrap('timing');
+      wrap('spring');
+      wrap('decay');
+      RNAnimated.__wmPatchedNoNativeDriver = true;
+    }
+  } catch (_) {
+    // noop
+  }
+}
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('screen');
 export class WmBottomsheetState extends BaseComponentState<WmBottomsheetProps> {
-  translateY = new Animated.Value(SCREEN_HEIGHT);
-  backdropOpacity = new Animated.Value(0);
-  sheetHeight = new Animated.Value(0);
-  lastGestureDy = 0;
   scrollViewRef = createRef<ScrollView>();
   isScrolling = false;
   scrollOffset = 0;
   isExpanded = false;
   isBottomsheetVisible = false;
   keyboardHeight = 0;
+  localModalsOpened: ModalOptions[] = [];
+  lastGestureDy = 0;
 }
+
+// Animated wrapper component that uses hooks
+const AnimatedBottomsheetContent = ({
+  translateY,
+  backdropOpacity,
+  sheetHeight,
+  lastGestureDy,
+  styles,
+  props,
+  children,
+  panHandlers,
+  dragHandlePanHandlers,
+  onBackdropPress,
+  onDragHandlePress,
+  getTestProps,
+  enabledragsettle
+}: any) => {
+  const backdropAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value
+  }));
+
+  const containerAnimatedStyle = useAnimatedStyle(() => ({
+    height: sheetHeight.value,
+    transform: [{ translateY: translateY.value }]
+  }));
+
+  const contentStyle = useAnimatedStyle(() => {
+    if (enabledragsettle && lastGestureDy.value > 0) {
+      return {
+        paddingBottom: lastGestureDy.value
+      };
+    }
+    return {};
+  });
+
+  return (
+    <>
+      <TouchableWithoutFeedback onPress={onBackdropPress}>
+        <Animated.View
+          style={[styles.backdrop, backdropAnimatedStyle]}
+          {...getTestProps('backdrop')}
+          {...getAccessibilityProps(AccessibilityWidgetType.BOTTOMSHEET, props)}
+        />
+      </TouchableWithoutFeedback>
+
+      <Animated.View
+        style={[styles.container, containerAnimatedStyle]}
+        {...panHandlers}
+      >
+        <View style={styles.dragHandleContainer} {...dragHandlePanHandlers}>
+          <Pressable onPress={onDragHandlePress}>
+            <View style={styles.dragIconHandle} {...getTestProps('draghandle')} />
+          </Pressable>
+        </View>
+        {children(contentStyle)}
+      </Animated.View>
+    </>
+  );
+};
 
 export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmBottomsheetState, WmBottomsheetStyles> {
   private calculatedHeight: number;
   private expandedHeight: number;
   private defaultHeight: number = 0.5;
   private expandedDefaultHeight: number = 0.8;
-  private minimumHeight: number = 0.2;
+  private minimumHeight: number = 0.01;
   private minimumExpandedHeight: number = 0.5;
-  private maxHeight: number = 1.0; // Allow full screen height
-  private animationDuration: number = 400
+  private maxHeight: number = 1.0;
+  private animationDuration: number = 400;
+  private keyboardAnimationDuration: number = Platform.OS === 'ios' ? 250 : 275;
   private statusBarHeight: number = StatusBar.currentHeight || 0;
   private defaultTopInset: number = 44;
   private maxHeightRatio: number = 0;
   private keyboardDidShowListener!: EmitterSubscription;
   private keyboardDidHideListener!: EmitterSubscription;
+  private backHandlerSubscription: NativeEventSubscription | null = null;
   private topInset: number = 0;
   private iosKeyboardHeight: number = 0;
-  private isIosKeyboardHeightSet: boolean = false
+  private isIosKeyboardHeightSet: boolean = false;
+  private sheetModalService: ModalService;
+  private isDragHandleExpanding: boolean = false;
+
+  // Reanimated shared values - created once and reused
+  private translateY!: SharedValue<number>;
+  private backdropOpacity!: SharedValue<number>;
+  private sheetHeight!: SharedValue<number>;
+  private lastGestureDyShared!: SharedValue<number>;
+
+  // Helper method to calculate animation duration based on distance and velocity
+  private getAnimationDuration(distance: number, velocity: number): number {
+    // Base duration on distance, but cap it between 200-500ms
+    // Higher velocity = shorter duration for snappier feel
+    const velocityFactor = Math.max(0.3, Math.min(1, 1 - Math.abs(velocity) / 2));
+    const calculatedDuration = Math.abs(distance) * velocityFactor;
+    return Math.min(500, Math.max(200, calculatedDuration));
+  }
 
   private calculateSheetHeight(bottomsheetheightratio: number): number {
     // Use default height if ratio not provided, but ensure it's not below minimum
@@ -49,7 +163,6 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     );
 
     const screenHeight = Dimensions.get('screen').height;
-    const windowHeight = Dimensions.get('window').height;
     let calculatedHeight = screenHeight * this.maxHeightRatio;
 
     if (Platform.OS === 'ios') {
@@ -81,6 +194,76 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     }
   }
 
+  isSheetExpanded = () => {
+    return this.state.isExpanded
+  }
+
+  expandBottomSheet = () => {
+    const targetHeight = Math.min(this.expandedHeight, SCREEN_HEIGHT);
+    const callback = () => {
+      this.updateState({
+        isExpanded: true,
+        lastGestureDy: 0
+      } as WmBottomsheetState);
+      this.invokeEventCallback('onExpand', [null, this]);
+    };
+
+    // Reset drag settle value immediately on UI thread
+    this.lastGestureDyShared.value = 0;
+
+    if (this.props.enabledragsettle) {
+      // Synchronize both animations to complete together
+      this.sheetHeight.value = withTiming(targetHeight, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      });
+      this.translateY.value = withTiming(0, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      }, (finished) => {
+        if (finished) {
+          runOnJS(callback)();
+        }
+      });
+    } else {
+      // Only animate height for non-drag-settle mode
+      this.sheetHeight.value = withTiming(targetHeight, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      }, (finished) => {
+        if (finished) {
+          runOnJS(callback)();
+        }
+      });
+    }
+  }
+
+  collapseBottomSheet = () => {
+    const callback = () => {
+      this.updateState({
+        isExpanded: false,
+        lastGestureDy: 0
+      } as WmBottomsheetState);
+      this.invokeEventCallback('onCollapse', [null, this]);
+    };
+
+    // Reset drag settle value immediately on UI thread
+    this.lastGestureDyShared.value = 0;
+
+    this.translateY.value = withTiming(0, {
+      duration: this.animationDuration,
+      easing: Easing.out(Easing.ease)
+    });
+    this.sheetHeight.value = withTiming(this.calculatedHeight, {
+      duration: this.animationDuration,
+      easing: Easing.out(Easing.ease)
+    }, (finished) => {
+      if (finished) {
+        runOnJS(callback)();
+      }
+    });
+  }
+
   constructor(props: WmBottomsheetProps) {
     super(props, DEFAULT_CLASS, new WmBottomsheetProps(), new WmBottomsheetState());
     this.calculatedHeight = this.calculateSheetHeight(props.bottomsheetheightratio);
@@ -104,23 +287,64 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
         this.expandedHeight -= this.defaultTopInset;
       }
     }
-    this.state.sheetHeight.setValue(this.calculatedHeight);
+
+    // Initialize shared values in constructor using makeMutable (not hooks)
+    // makeMutable can be called outside of React components
+    this.translateY = makeMutable(SCREEN_HEIGHT);
+    this.backdropOpacity = makeMutable(0);
+    this.sheetHeight = makeMutable(this.calculatedHeight);
+    this.lastGestureDyShared = makeMutable(0);
 
     this.updateState({
       isBottomsheetVisible: this.props.showonrender || false
     } as WmBottomsheetState);
 
-    if (this.state.isBottomsheetVisible) {
-      this.openSheet();
-    } else {
-      this.closeSheetImmediate();
+    // Initialize values immediately to prevent flicker
+    if (this.props.showonrender) {
+      this.translateY.value = 0;
+      this.backdropOpacity.value = 1;
     }
+
+    // Local ModalService for content rendered inside Bottomsheet
+    this.sheetModalService = {
+      refresh: () => this.forceUpdate(),
+      showModal: (options: ModalOptions) => {
+        const exists = this.state.localModalsOpened.find(o => o === options);
+        if (!exists) {
+          // ensure high z-index within sheet
+          (options as any).elevationIndex = 9999 + this.state.localModalsOpened.length + 1;
+          const list = [...this.state.localModalsOpened, options];
+          this.updateState({ localModalsOpened: list } as WmBottomsheetState, () => {
+            setTimeout(() => options.onOpen && options.onOpen(), 0);
+          });
+        }
+      },
+      hideModal: (options?: ModalOptions) => {
+        const list = [...this.state.localModalsOpened];
+        const idx = options ? list.findIndex(o => o === options) : (list.length - 1);
+        if (idx >= 0) {
+          const o = list[idx];
+          o && o.onClose && o.onClose();
+          list.splice(idx, 1);
+          this.updateState({ localModalsOpened: list } as WmBottomsheetState);
+        }
+      }
+    };
   }
 
   componentDidMount() {
     super.componentDidMount();
+
+    // Trigger animation after mount if showonrender is true
+    if (this.state.isBottomsheetVisible) {
+      // Use requestAnimationFrame to ensure animation happens after initial render
+      requestAnimationFrame(() => {
+        this.openSheet();
+      });
+    }
+
     if (Platform.OS === 'android') {
-      BackHandler.addEventListener('hardwareBackPress', this.handleBackPress);
+      this.backHandlerSubscription = BackHandler.addEventListener('hardwareBackPress', this.handleBackPress);
     }
     this.keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', this.onKeyboardShow);
     this.keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', this.onKeyboardHide);
@@ -128,16 +352,29 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
   componentWillUnmount() {
     super.componentWillUnmount();
-    if (Platform.OS === 'android') {
-      BackHandler.removeEventListener('hardwareBackPress', this.handleBackPress);
+    if (this.backHandlerSubscription) {
+      this.backHandlerSubscription.remove();
+      this.backHandlerSubscription = null;
     }
-    this.keyboardDidShowListener.remove();
-    this.keyboardDidHideListener.remove();
+    if (this.keyboardDidShowListener) {
+      this.keyboardDidShowListener.remove();
+    }
+    if (this.keyboardDidHideListener) {
+      this.keyboardDidHideListener.remove();
+    }
   }
 
   private handleBackPress = () => {
+    // Close top-most local modal first, if any
+    if (this.state.localModalsOpened && this.state.localModalsOpened.length > 0) {
+      const top = this.state.localModalsOpened[this.state.localModalsOpened.length - 1];
+      this.sheetModalService.hideModal(top);
+      return true;
+    }
     if (this.state.isBottomsheetVisible) {
-      this.closeSheet();
+      if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
+        this.closeSheet();
+      }
       return true; // Prevent default back action
     }
     return false;
@@ -147,8 +384,8 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     let keyboardHeight = event.endCoordinates?.height || 0;
     //only storing ios keyboard height once as first time keyboard open (to avoid scroll flickring issue in ios in text widget)
     if (!this.isIosKeyboardHeightSet) {
-      this.iosKeyboardHeight = event.endCoordinates?.height + 40
-      this.isIosKeyboardHeightSet = true
+      this.iosKeyboardHeight = event.endCoordinates?.height + 40;
+      this.isIosKeyboardHeightSet = true;
     }
     // Calculate available space after keyboard
     const availableHeight = SCREEN_HEIGHT - (Platform.OS == 'ios' ? this.iosKeyboardHeight : keyboardHeight);
@@ -156,24 +393,32 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     // Leave some buffer space for the drag handle and safe area
     const bufferSpace = (Platform.OS === 'ios' ? this.topInset : this.statusBarHeight) + 20;
     const adjustedHeight = availableHeight - bufferSpace;
-    // Animate the sheet height adjustment
-    Animated.timing(this.state.sheetHeight, {
-      toValue: adjustedHeight,
-      duration: 100,
-      useNativeDriver: false,
-    }).start();
+
+    if (this.sheetHeight && Platform.OS == 'android' && this.props.modal) {
+      // Use platform-specific keyboard animation duration for smooth synchronization
+      this.sheetHeight.value = withTiming(adjustedHeight, {
+        duration: this.keyboardAnimationDuration,
+        easing: Easing.out(Easing.ease)
+      });
+    }
+
     this.updateState({
       keyboardHeight: keyboardHeight,
     } as WmBottomsheetState);
   };
 
   private onKeyboardHide = () => {
-    // Restore the original sheet height when keyboard hides
-    Animated.timing(this.state.sheetHeight, {
-      toValue: this.state.isExpanded ? this.expandedHeight : this.calculatedHeight,
-      duration: 100,
-      useNativeDriver: false,
-    }).start();
+    if (this.sheetHeight && Platform.OS == 'android' && this.props.modal) {
+      // Use platform-specific keyboard animation duration for smooth synchronization
+      this.sheetHeight.value = withTiming(
+        this.state.isExpanded ? this.expandedHeight : this.calculatedHeight,
+        {
+          duration: this.keyboardAnimationDuration,
+          easing: Easing.out(Easing.ease)
+        }
+      );
+    }
+
     this.updateState({
       keyboardHeight: 0,
     } as WmBottomsheetState);
@@ -182,41 +427,87 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   componentDidUpdate(prevProps: WmBottomsheetProps) {
     if (prevProps.bottomsheetheightratio !== this.props.bottomsheetheightratio) {
       this.calculatedHeight = this.calculateSheetHeight(this.props.bottomsheetheightratio);
-      this.state.sheetHeight.setValue(this.calculatedHeight);
+      if (this.sheetHeight) {
+        this.sheetHeight.value = this.calculatedHeight;
+      }
     }
   }
 
   handleSwipeGesture = (gestureState: PanResponderGestureState) => {
-    this.updateState({
-      lastGestureDy: 0
-    } as WmBottomsheetState);
+
+    // Only reset lastGestureDy for traditional behavior, not for drag and settle
+    if (!this.props.enabledragsettle) {
+      this.updateState({
+        lastGestureDy: 0
+      } as WmBottomsheetState);
+      if (this.lastGestureDyShared) {
+        this.lastGestureDyShared.value = 0;
+      }
+    }
+
+    if (this.props.enabledragsettle && gestureState.dy > 0) {
+      const currentTranslateY = this.translateY?.value || 0;
+
+      if (gestureState.vy > 0.5 && !this.props.disableswipedownclose) {
+        this.closeSheet();
+        return;
+      }
+
+      if (this.translateY && this.lastGestureDyShared) {
+        this.translateY.value = currentTranslateY;
+        this.lastGestureDyShared.value = currentTranslateY;
+      }
+
+      this.updateState({
+        isExpanded: false,
+        lastGestureDy: currentTranslateY
+      } as WmBottomsheetState);
+      return;
+    }
+
     if (gestureState.dy > 0) {
-      if (this.state.isExpanded) {
-        // Expand the bottom sheet threshold is  25% of the fully expanded height
-        // If the user swipe distance is below the threshold, revert to the original sheet height
-        if (gestureState.dy < this.expandedHeight / 4) {
-          Animated.parallel([
-            Animated.timing(this.state.translateY, {
-              toValue: 0, // Keep sheet open
-              duration: this.animationDuration,
-              useNativeDriver: false,
-            }),
-            Animated.timing(this.state.sheetHeight, {
-              toValue: this.calculatedHeight, // Back to original height
-              duration: this.animationDuration,
-              useNativeDriver: false,
-            })
-          ]).start();
-          this.updateState({
-            isExpanded: false
-          } as WmBottomsheetState);
-        }
-        else if (gestureState.dy > this.expandedHeight / 4 || gestureState.vy > 0.5) {
+      if (this.state.isExpanded || this.props.disableswipedownclose) {
+        if (gestureState.dy < this.expandedHeight / 4 || this.props.disableswipedownclose) {
+          let sheetMinimumHeight = this.props.bottomsheetminimumheight || 0.1;
+          const targetHeight = this.props.disableswipedownclose ? sheetMinimumHeight * SCREEN_HEIGHT : this.calculatedHeight;
+          const currentHeight = this.sheetHeight?.value || this.expandedHeight;
+          const distance = Math.abs(currentHeight - targetHeight);
+          const duration = this.getAnimationDuration(distance, gestureState.vy);
+
+          const callback = () => {
+            this.updateState({
+              isExpanded: false
+            } as WmBottomsheetState);
+            this.invokeEventCallback('onCollapse', [null, this]);
+          };
+
+          if (this.translateY && this.sheetHeight) {
+            this.translateY.value = withTiming(0, {
+              duration: duration,
+              easing: Easing.out(Easing.ease)
+            });
+            this.sheetHeight.value = withTiming(
+              targetHeight,
+              {
+                duration: duration,
+                easing: Easing.out(Easing.ease)
+              },
+              (finished) => {
+                if (finished) {
+                  runOnJS(callback)();
+                }
+              }
+            );
+          }
+        } else if ((gestureState.dy > this.expandedHeight / 4 || gestureState.vy > 0.5) && !this.props.disableswipedownclose) {
           this.closeSheet();
         }
-      }
-      else {
-        if (gestureState.dy > 100 || gestureState.vy > 0.5) {
+      } else {
+        if (this.props.disableswipedownclose) {
+          this.openSheet();
+          return;
+        }
+        if ((gestureState.dy > 100 || gestureState.vy > 0.5) &&  !this.props.disableswipedownclose) {
           this.closeSheet();
         } else {
           this.openSheet();
@@ -227,25 +518,47 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   // panResponder for bottom sheet scroll view
   panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
+    },
+
+    onPanResponderGrant: () => {
+      // Cancel any ongoing animations when user starts dragging
+      if (this.translateY) {
+        cancelAnimation(this.translateY);
+      }
     },
 
     onPanResponderMove: (_, gestureState) => {
-      if (gestureState.dy > 0) {
-        const newTranslateY = Math.max(0, this.state.lastGestureDy + gestureState.dy);
-        this.state.translateY.setValue(newTranslateY);
 
+      if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared) {
+        const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
+        this.translateY.value = newTranslateY;
+        // Reset expand flag if dragging down
+        this.isDragHandleExpanding = false;
+      }
+      else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded) {
+        // Only trigger expand once with threshold of -50px upward drag
+        this.isDragHandleExpanding = true;
+        this.expandBottomSheet();
       }
     },
 
     onPanResponderRelease: (_, gestureState) => {
-      this.handleSwipeGesture(gestureState)
+      this.handleSwipeGesture(gestureState);
     },
 
     onPanResponderTerminate: () => {
@@ -257,27 +570,31 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   dragHandlePanResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
-    onPanResponderMove: (_, gestureState) => {
 
-      if (gestureState.dy > 0) { // Handle downward drag
-        const newTranslateY = Math.max(0, this.state.lastGestureDy + gestureState.dy);
-        this.state.translateY.setValue(newTranslateY);
-      } else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1) {
-        // Handle upward drag - expand to full height
-        // Allow expansion to full screen height
-        const targetHeight = Math.min(this.expandedHeight, SCREEN_HEIGHT);
-        Animated.timing(this.state.sheetHeight, {
-          toValue: targetHeight,
-          duration: this.animationDuration,
-          useNativeDriver: false,
-        }).start();
-        this.updateState({
-          isExpanded: true
-        } as WmBottomsheetState);
+    onPanResponderGrant: () => {
+      // Cancel any ongoing animations when user starts dragging
+      if (this.translateY) {
+        cancelAnimation(this.translateY);
+      }
+      // Reset the expand flag
+      this.isDragHandleExpanding = false;
+    },
+
+    onPanResponderMove: (_, gestureState) => {
+      if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared) {
+        const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
+        this.translateY.value = newTranslateY;
+        // Reset expand flag if dragging down
+        this.isDragHandleExpanding = false;
+      } else if (gestureState.dy < -50 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded) {
+        // Only trigger expand once with threshold of -50px upward drag
+        this.isDragHandleExpanding = true;
+        this.expandBottomSheet();
       }
     },
     onPanResponderRelease: (_, gestureState) => {
-      this.handleSwipeGesture(gestureState)
+      this.isDragHandleExpanding = false;
+      this.handleSwipeGesture(gestureState);
     },
   });
 
@@ -291,24 +608,33 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   };
 
   openSheet = () => {
-    this.updateState({
-      lastGestureDy: 0,
-    } as WmBottomsheetState);
-
-    Animated.parallel([
-      Animated.timing(this.state.translateY, {
-        toValue: 0,
-        duration: this.animationDuration,
-        useNativeDriver: false,
-      }),
-      Animated.timing(this.state.backdropOpacity, {
-        toValue: 1,
-        duration: this.animationDuration,
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
+    const callback = () => {
+      this.updateState({
+        lastGestureDy: 0,
+      } as WmBottomsheetState);
       this.invokeEventCallback('onOpened', [null, this]);
-    });
+    };
+
+    // Reset drag settle value immediately on UI thread
+    if (this.lastGestureDyShared) {
+      this.lastGestureDyShared.value = 0;
+    }
+
+    if (this.translateY && this.backdropOpacity) {
+      this.translateY.value = withTiming(0, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      }, (finished) => {
+        if (finished) {
+          runOnJS(callback)();
+        }
+      });
+      // Backdrop animation synchronized with sheet animation
+      this.backdropOpacity.value = withTiming(1, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      });
+    }
   };
 
   private handleClose = () => {
@@ -319,38 +645,53 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   };
 
   closeSheet = () => {
-    Animated.parallel([
-      Animated.timing(this.state.translateY, {
-        toValue: SCREEN_HEIGHT,
+    const callback = () => {
+      // Reset sheet height after close
+      if (this.sheetHeight) {
+        this.sheetHeight.value = this.calculatedHeight;
+      }
+      this.updateState({
+        isExpanded: false,
+        localModalsOpened: [] as ModalOptions[]
+      } as WmBottomsheetState);
+      this.handleClose();
+    };
+
+    if (this.translateY && this.backdropOpacity) {
+      this.translateY.value = withTiming(SCREEN_HEIGHT, {
         duration: this.animationDuration,
-        useNativeDriver: false,
-      }),
-      Animated.timing(this.state.backdropOpacity, {
-        toValue: 0,
-        duration: this.animationDuration,
-        useNativeDriver: false,
-      }),
-    ]).start(() => {
-      requestAnimationFrame(() => {
-        this.state.sheetHeight.setValue(this.calculatedHeight);
-        this.updateState({
-          isExpanded: false
-        } as WmBottomsheetState);
-        this.handleClose();
+        easing: Easing.out(Easing.ease)
+      }, (finished) => {
+        if (finished) {
+          runOnJS(callback)();
+        }
       });
-    });
+      // Backdrop animation synchronized with sheet animation
+      this.backdropOpacity.value = withTiming(0, {
+        duration: this.animationDuration,
+        easing: Easing.out(Easing.ease)
+      });
+    }
   };
 
   closeSheetImmediate = () => {
-    this.state.translateY.setValue(SCREEN_HEIGHT);
-    this.state.backdropOpacity.setValue(0);
+    if (this.translateY && this.backdropOpacity && this.lastGestureDyShared) {
+      this.translateY.value = SCREEN_HEIGHT;
+      this.backdropOpacity.value = 0;
+      this.lastGestureDyShared.value = 0;
+    }
+
     this.updateState({
       lastGestureDy: 0,
       isExpanded: false,
-      isBottomsheetVisible: false
+      isBottomsheetVisible: false,
+      localModalsOpened: [] as ModalOptions[]
     } as WmBottomsheetState);
+
     requestAnimationFrame(() => {
-      this.state.sheetHeight.setValue(this.calculatedHeight);
+      if (this.sheetHeight) {
+        this.sheetHeight.value = this.calculatedHeight;
+      }
     });
   };
 
@@ -380,64 +721,105 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     });
   }
 
+  // Class methods to prevent recreation on every render
+  private handleBackdropPress = () => {
+    if (this.props.autoclose !== 'disabled') {
+      this.closeSheet();
+    }
+  };
+
+  private handleDragHandlePress = () => {
+    this.invokeEventCallback('onDraghandleiconclick', [null, this]);
+  };
+
   private renderContent = (props: WmBottomsheetProps) => {
+    // Don't render if shared values aren't initialized yet
+    if (!this.translateY || !this.backdropOpacity || !this.sheetHeight || !this.lastGestureDyShared) {
+      return null;
+    }
 
     return (
-      <SafeAreaInsetsContext.Consumer >
+      <SafeAreaInsetsContext.Consumer>
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
-          this.topInset = insets?.top || 0;
+          // Store topInset for later use (avoid mutation during render)
+          const topInset = insets?.top || 0;
+          // Update the instance variable outside of render cycle
+          if (this.topInset !== topInset) {
+            requestAnimationFrame(() => {
+              this.topInset = topInset;
+            });
+          }
           return (
-            <View style={this.styles.root}
-              {...this.getTestProps('keyboardview')}>
-
+            <View style={this.styles.root} {...this.getTestProps('keyboardview')}>
               {this._background}
-              <TouchableWithoutFeedback onPress={this.closeSheet}>
-                <Animated.View style={[this.styles.backdrop, { opacity: this.state.backdropOpacity }]}
-                  {...this.getTestProps('backdrop')}
-                  {...getAccessibilityProps(AccessibilityWidgetType.BOTTOMSHEET, props)}
-                />
-              </TouchableWithoutFeedback>
 
-              <Animated.View
-                style={[
-                  this.styles.container,
-
-                  {
-                    height: this.state.sheetHeight,
-                    transform: [{ translateY: this.state.translateY }],
-                  },
-                ]}
-                {...this.panResponder.panHandlers}
-
-
+              <AnimatedBottomsheetContent
+                translateY={this.translateY}
+                backdropOpacity={this.backdropOpacity}
+                sheetHeight={this.sheetHeight}
+                lastGestureDy={this.lastGestureDyShared}
+                styles={this.styles}
+                props={props}
+                panHandlers={this.panResponder.panHandlers}
+                dragHandlePanHandlers={this.dragHandlePanResponder.panHandlers}
+                onBackdropPress={this.handleBackdropPress}
+                onDragHandlePress={this.handleDragHandlePress}
+                getTestProps={this.getTestProps.bind(this)}
+                enabledragsettle={props.enabledragsettle}
               >
-                <View style={this.styles.dragHandleContainer} {...this.dragHandlePanResponder.panHandlers}>
-                  <TouchableWithoutFeedback onPress={this.closeSheet}>
-                    <View style={this.styles.dragIconHandle}
-                      {...this.getTestProps('draghandle')} />
-                  </TouchableWithoutFeedback>
-                </View>
-                <ScrollView
-                  ref={this.state.scrollViewRef}
-                  style={this.styles.sheetContentContainer}
-                  contentContainerStyle={this.styles.sheetScrollContent}
-                  alwaysBounceVertical={false}
-                  alwaysBounceHorizontal={false}
-                  bounces={false}
-                  showsVerticalScrollIndicator={false}
-                  scrollEventThrottle={16}
-                  onScroll={this.handleScroll}
-                  nestedScrollEnabled={true}
-                  scrollEnabled={true}
-                  {...this.getTestProps('scorllview')}
+                {(contentStyle: any) => (
+                  <ScrollView
+                    ref={this.state.scrollViewRef}
+                    style={this.styles.sheetContentContainer}
+                    contentContainerStyle={[this.styles.sheetScrollContent]}
+                    alwaysBounceVertical={false}
+                    alwaysBounceHorizontal={false}
+                    bounces={false}
+                    showsVerticalScrollIndicator={false}
+                    scrollEventThrottle={16}
+                    onScroll={this.handleScroll}
+                    nestedScrollEnabled={true}
+                    scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
+                    {...this.getTestProps('scorllview')}
+                  >
+                    {props.enablemodalsupport ? (
+                      <ModalProvider value={this.sheetModalService}>
+                        <Animated.View style={contentStyle}>
+                          {props.children}
+                        </Animated.View>
+                      </ModalProvider>
+                    ) : (
+                      <Animated.View style={contentStyle}>
+                        {props.children}
+                      </Animated.View>
+                    )}
+                  </ScrollView>
+                )}
+              </AnimatedBottomsheetContent>
+
+              {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
+                <View
+                  key={(o.name || '') + i}
+                  onStartShouldSetResponder={() => true}
+                  onResponderEnd={() => o.isModal && this.sheetModalService.hideModal(o)}
+                  style={[
+                    this.styles.modalOverlay,
+                    (o as any).centered ? this.styles.centeredOverlay : null,
+                    { zIndex: (o as any).elevationIndex || 9999, elevation: (o as any).elevationIndex || 9999 },
+                    (o.modalStyle || {})
+                  ]}
                 >
-                  {props.children}
-                </ScrollView>
-
-              </Animated.View>
-
+                  <View
+                    style={[(o.contentStyle || {})]}
+                    onStartShouldSetResponder={() => true}
+                    onResponderEnd={(e) => e.stopPropagation()}
+                  >
+                    {o.content}
+                  </View>
+                </View>
+              ))}
             </View>
-          )
+          );
         }}
       </SafeAreaInsetsContext.Consumer>
     );
@@ -447,17 +829,22 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     if (!this.state.isBottomsheetVisible) return null;
 
     if (props.modal) {
+
       return (
         <Modal
           visible={this.state.isBottomsheetVisible}
           transparent={true}
           animationType="none"
-          onRequestClose={this.closeSheet}
-          statusBarTranslucent={true}
+          onRequestClose={() => {
+            if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
+              this.closeSheet();
+            }
+          }}
+          statusBarTranslucent={false}
         >
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={'padding'}
             keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
           >
             {this.renderContent(props)}

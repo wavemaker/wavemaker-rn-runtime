@@ -99,7 +99,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       color: themeVariables.activeFloatingLabelColor,
     }
   });
-  addStyle('app-input', '', {
+    addStyle('app-input', '', {
     root: {},
     text: {},
     invalid: {
