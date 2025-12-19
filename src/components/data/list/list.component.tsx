@@ -34,8 +34,8 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
   //private endThreshold = -1;
   // private loadingData = false;
   private hasMoreData = true;
-  public leftActionTemplate?: WmListActionTemplate;
-  public rightActionTemplate?: WmListActionTemplate;
+  public leftActionTemplate: Map<number, WmListActionTemplate> = new Map();
+  public rightActionTemplate: Map<number, WmListActionTemplate> = new Map();
   private flatListRefs: any = {};
   private selectedItems = [] as any[];
   private scrolledToEnd: boolean = false;
@@ -132,18 +132,20 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
     return navigation === 'Scroll' || navigation === 'On-Demand';
   }
 
-  renderLeftActions = () => {
-    return this.leftActionTemplate ? (
+  renderLeftActions = (index: number) => {
+    const template = this.leftActionTemplate.get(index);
+    return template ? (
       <>
-        {this.leftActionTemplate.getTemplate()}
+        {template.getTemplate()}
       </>
     ) : null;
   };
 
-  renderRightActions = () => {
-    return this.rightActionTemplate ? (
+  renderRightActions = (index: number) => {
+    const template = this.rightActionTemplate.get(index);
+    return template ? (
       <>
-        {this.rightActionTemplate.getTemplate()}
+        {template.getTemplate()}
       </>
     ) : null;
   };
@@ -518,8 +520,8 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
       ) :
         (
           <Swipeable
-            renderLeftActions={() => this.renderLeftActions()}
-            renderRightActions={() => this.renderRightActions()} containerStyle={containerStyle as any}>
+            renderLeftActions={() => this.renderLeftActions(index)}
+            renderRightActions={() => this.renderRightActions(index)} containerStyle={containerStyle as any}>
             <View style={[
               styles,
               props.itemclass ? this.theme.getStyle(props.itemclass(item, index)) : null,

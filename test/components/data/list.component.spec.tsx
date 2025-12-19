@@ -322,4 +322,56 @@ describe('Responsive columns (itemsperrow) functionality', () => {
     expect(_viewPort.width).toBe(1300);
   });
   });
+
+  describe('Action template rendering', () => {
+    const createProps = (overrides?: Partial<WmListProps>): WmListProps => {
+      const baseProps = new WmListProps();
+      return {
+        ...baseProps,
+        name: 'testList',
+        dataset: [{ id: 1 }, { id: 2 }],
+        renderItem: (item: any): JSX.Element => <Text>{item.id}</Text>,
+        ...overrides
+      };
+    };
+
+    test('renderLeftActions returns null when no template registered', () => {
+      const props = createProps();
+      const instance = new WmList(props);
+      const result = instance.renderLeftActions(0);
+      expect(result).toBeNull();
+    });
+
+    test('renderRightActions returns null when no template registered', () => {
+      const props = createProps();
+      const instance = new WmList(props);
+      const result = instance.renderRightActions(0);
+      expect(result).toBeNull();
+    });
+
+    test('leftActionTemplate Map stores templates by index', () => {
+      const props = createProps();
+      const instance = new WmList(props);
+      const mockTemplate = { getTemplate: () => <Text>Left Action</Text> };
+      
+      instance.leftActionTemplate.set(0, mockTemplate as any);
+      instance.leftActionTemplate.set(1, mockTemplate as any);
+      
+      expect(instance.leftActionTemplate.size).toBe(2);
+      expect(instance.leftActionTemplate.has(0)).toBe(true);
+      expect(instance.leftActionTemplate.has(1)).toBe(true);
+    });
+
+    test('rightActionTemplate Map stores templates by index', () => {
+      const props = createProps();
+      const instance = new WmList(props);
+      const mockTemplate = { getTemplate: () => <Text>Right Action</Text> };
+      
+      instance.rightActionTemplate.set(0, mockTemplate as any);
+      
+      expect(instance.rightActionTemplate.size).toBe(1);
+      expect(instance.rightActionTemplate.has(0)).toBe(true);
+      expect(instance.rightActionTemplate.has(1)).toBe(false);
+    });
+  });
 });

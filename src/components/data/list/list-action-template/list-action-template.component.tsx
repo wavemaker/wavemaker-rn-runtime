@@ -22,12 +22,22 @@ export default class WmListActionTemplate extends BaseComponent<WmListActionTemp
   }
 
   componentDidMount(): void {
-      const list = (this.parent) as WmList;
-      if (this.state.props.position === 'left') {
-        list.leftActionTemplate = this;
-      } else if (this.state.props.position === 'right') {
-        list.rightActionTemplate = this;
-      }
+    this.updateTemplateRegistration(true);
+  }
+
+  componentWillUnmount(): void {
+    this.updateTemplateRegistration(false);
+  }
+
+  private updateTemplateRegistration(register: boolean): void {
+    const list = this.parent as WmList;
+    const index = this.state.props.itemIndex;
+    const position = this.state.props.position;
+    if (typeof index !== 'number' || !position) return;
+    const templateMap = position === 'left'
+      ? list.leftActionTemplate
+      : list.rightActionTemplate;
+    register ? templateMap.set(index, this) : templateMap.delete(index);
   }
 
   renderWidget(props: WmListActionTemplateProps) {
