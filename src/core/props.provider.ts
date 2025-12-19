@@ -52,6 +52,10 @@ export class PropsProvider<T extends BaseProps> {
     check(nextProps?: T) {
         if (!nextProps) {
             nextProps = assign({}, this.defaultProps, this.initprops);
+            // * deleting children key drastically improves the performance (render time) of the WmList widget
+            if ((nextProps as any)?.children && (nextProps as any)?.cname === 'WmListTemplate') {
+                delete (nextProps as any)?.children;
+            };
         }
         const result = Object.keys(nextProps).reduce((b, k) => {
             let flag = false;
