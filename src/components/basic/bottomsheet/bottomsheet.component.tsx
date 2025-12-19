@@ -1,6 +1,6 @@
 import React, { createRef } from 'react';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
-import { View, PanResponder, Dimensions, TouchableWithoutFeedback, Platform, PanResponderGestureState, StatusBar, BackHandler, DimensionValue, KeyboardAvoidingView, Keyboard, EmitterSubscription, Modal, NativeEventSubscription, Pressable } from 'react-native';
+import { View, PanResponder, Dimensions, TouchableWithoutFeedback, Platform, PanResponderGestureState, StatusBar, BackHandler, DimensionValue, KeyboardAvoidingView, Keyboard, EmitterSubscription, Modal, NativeEventSubscription, Pressable, ScaledSize } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
@@ -46,7 +46,6 @@ if (Platform.OS === 'web') {
   }
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('screen');
 export class WmBottomsheetState extends BaseComponentState<WmBottomsheetProps> {
   scrollViewRef = createRef<ScrollView>();
   isScrolling = false;
@@ -144,6 +143,8 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   private backdropOpacity!: SharedValue<number>;
   private sheetHeight!: SharedValue<number>;
   private lastGestureDyShared!: SharedValue<number>;
+  private screenHeight: number = Dimensions.get('screen').height;
+  private dimensionsSubscription?: EmitterSubscription;
 
   // Helper method to calculate animation duration based on distance and velocity
   private getAnimationDuration(distance: number, velocity: number): number {
@@ -162,8 +163,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       Math.min(effectiveRatio, this.maxHeight)
     );
 
-    const screenHeight = Dimensions.get('screen').height;
-    let calculatedHeight = screenHeight * this.maxHeightRatio;
+    let calculatedHeight = this.screenHeight * this.maxHeightRatio;
 
     if (Platform.OS === 'ios') {
       // Subtract top inset bar height for ios only if bottomsheetheightratio is 0.9
@@ -199,7 +199,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   }
 
   expandBottomSheet = () => {
-    const targetHeight = Math.min(this.expandedHeight, SCREEN_HEIGHT);
+    const targetHeight = Math.min(this.expandedHeight, this.screenHeight);
     const callback = () => {
       this.updateState({
         isExpanded: true,
@@ -275,7 +275,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       Math.min(expandedRatio, this.maxHeight)
     );
 
-    this.expandedHeight = SCREEN_HEIGHT * effectiveExpandedRatio;
+    this.expandedHeight = this.screenHeight * effectiveExpandedRatio;
 
     if (Platform.OS === 'android') {
       if (effectiveExpandedRatio >= 0.9) {
@@ -290,7 +290,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
     // Initialize shared values in constructor using makeMutable (not hooks)
     // makeMutable can be called outside of React components
-    this.translateY = makeMutable(SCREEN_HEIGHT);
+    this.translateY = makeMutable(this.screenHeight);
     this.backdropOpacity = makeMutable(0);
     this.sheetHeight = makeMutable(this.calculatedHeight);
     this.lastGestureDyShared = makeMutable(0);
@@ -335,6 +335,9 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   componentDidMount() {
     super.componentDidMount();
 
+    // Recompute bottom sheet height logic on orientation changes
+    this.dimensionsSubscription = Dimensions.addEventListener('change', this.handleOrientationChange);
+
     // Trigger animation after mount if showonrender is true
     if (this.state.isBottomsheetVisible) {
       // Use requestAnimationFrame to ensure animation happens after initial render
@@ -352,6 +355,9 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
   componentWillUnmount() {
     super.componentWillUnmount();
+    if (this.dimensionsSubscription) {
+      this.dimensionsSubscription?.remove?.();
+    }
     if (this.backHandlerSubscription) {
       this.backHandlerSubscription.remove();
       this.backHandlerSubscription = null;
@@ -388,7 +394,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       this.isIosKeyboardHeightSet = true;
     }
     // Calculate available space after keyboard
-    const availableHeight = SCREEN_HEIGHT - (Platform.OS == 'ios' ? this.iosKeyboardHeight : keyboardHeight);
+    const availableHeight = this.screenHeight - (Platform.OS == 'ios' ? this.iosKeyboardHeight : keyboardHeight);
     // Calculate adjusted sheet height to fit within available space
     // Leave some buffer space for the drag handle and safe area
     const bufferSpace = (Platform.OS === 'ios' ? this.topInset : this.statusBarHeight) + 20;
@@ -433,6 +439,37 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     }
   }
 
+  // Sync heights with the latest screen size when orientation changes
+  private handleOrientationChange = ({ screen }: { screen: ScaledSize }) => {
+    //updating screen height on orientation change
+    this.screenHeight = screen.height;
+
+    this.calculatedHeight = this.calculateSheetHeight(this.props.bottomsheetheightratio);
+
+    const expandedRatio = this.props.bottomsheetexpandedheightratio || this.expandedDefaultHeight;
+    const effectiveExpandedRatio = Math.max(
+      this.minimumExpandedHeight,
+      Math.min(expandedRatio, this.maxHeight)
+    );
+
+    this.expandedHeight = this.screenHeight * effectiveExpandedRatio;
+
+    if (Platform.OS === 'android' && effectiveExpandedRatio >= 0.9) {
+      this.expandedHeight -= this.statusBarHeight;
+    }
+    if (Platform.OS === 'ios' && effectiveExpandedRatio >= 0.9) {
+      this.expandedHeight -= this.defaultTopInset;
+    }
+
+    if (this.sheetHeight) {
+      const target = this.state.isExpanded ? this.expandedHeight : this.calculatedHeight;
+      this.sheetHeight.value = target;
+    }
+    if (this.translateY && this.translateY.value > this.screenHeight) {
+      this.translateY.value = this.screenHeight;
+    }
+  };
+
   handleSwipeGesture = (gestureState: PanResponderGestureState) => {
 
     // Only reset lastGestureDy for traditional behavior, not for drag and settle
@@ -469,7 +506,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       if (this.state.isExpanded || this.props.disableswipedownclose) {
         if (gestureState.dy < this.expandedHeight / 4 || this.props.disableswipedownclose) {
           let sheetMinimumHeight = this.props.bottomsheetminimumheight || 0.1;
-          const targetHeight = this.props.disableswipedownclose ? sheetMinimumHeight * SCREEN_HEIGHT : this.calculatedHeight;
+          const targetHeight = this.props.disableswipedownclose ? sheetMinimumHeight * this.screenHeight : this.calculatedHeight;
           const currentHeight = this.sheetHeight?.value || this.expandedHeight;
           const distance = Math.abs(currentHeight - targetHeight);
           const duration = this.getAnimationDuration(distance, gestureState.vy);
@@ -658,7 +695,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     };
 
     if (this.translateY && this.backdropOpacity) {
-      this.translateY.value = withTiming(SCREEN_HEIGHT, {
+      this.translateY.value = withTiming(this.screenHeight, {
         duration: this.animationDuration,
         easing: Easing.out(Easing.ease)
       }, (finished) => {
@@ -676,7 +713,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
 
   closeSheetImmediate = () => {
     if (this.translateY && this.backdropOpacity && this.lastGestureDyShared) {
-      this.translateY.value = SCREEN_HEIGHT;
+      this.translateY.value = this.screenHeight;
       this.backdropOpacity.value = 0;
       this.lastGestureDyShared.value = 0;
     }
