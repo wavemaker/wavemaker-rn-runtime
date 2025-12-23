@@ -19,7 +19,8 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
         borderStyle: 'solid',
         borderColor: themeVariables.buttonGrpBorderColor,
         backgroundColor: themeVariables.buttonGrpBgColor,
-        overflow: 'hidden'
+        overflow: 'hidden', 
+        flex: 1
       }, 
       text: {},
       skeleton: {
