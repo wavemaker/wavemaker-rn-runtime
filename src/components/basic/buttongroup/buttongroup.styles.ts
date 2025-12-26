@@ -41,7 +41,9 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       borderRightWidth: 0,
       borderRadius: 0,
       backgroundColor: 'transparent',
-      flex: 1,
+      flexGrow: 1,
+      flexBasis: 'auto',
+      flexShrink : 1,
       borderColor: themeVariables.buttonGrpBorderColor,
     },
   } as WmButtonStyles);
