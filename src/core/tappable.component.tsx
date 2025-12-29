@@ -64,11 +64,14 @@ export class Tappable extends React.Component<TappableProps, any> {
         this.parent?.triggerTap(e);
     }
 
+    onPressIn(e: SyntheticEvent): void {
+        this.props.onTouchStart && this.props.onTouchStart(e);
+        this.props.target?.invokeEventCallback('onTouchstart', [e, this.props.target]);
+    }
+
     onPress(e: SyntheticEvent): void {   
         this.lastPress = Date.now();
         const target = this.props.target;
-        this.props.onTouchStart && this.props.onTouchStart(e);
-        this.props.target?.invokeEventCallback('onTouchstart', [e, this.props.target]);
         const currentTime = Date.now();
         const tapDelta = currentTime - this.lastTap;
         if (this.isLongTap) {
@@ -142,6 +145,7 @@ export class Tappable extends React.Component<TappableProps, any> {
             ...this.props.accessibilityProps,
             disabled:get(target?.proxy, 'disabled'),
             style:this.props.styles,
+            onPressIn:(e?: GestureResponderEvent) => this.onPressIn(new SyntheticEvent()),
             onPress:(e?: GestureResponderEvent) => {
                 if ((e?.target as any)?.tagName === 'INPUT') {
                     return;
@@ -154,9 +158,13 @@ export class Tappable extends React.Component<TappableProps, any> {
         if (target?.props.onTap 
             || target?.props.onLongtap 
             || target?.props.onDoubletap 
+            || target?.props.onTouchstart 
+            || target?.props.onTouchend 
             || this.props.onTap 
             || this.props.onLongTap 
-            || this.props.onDoubleTap) {
+            || this.props.onDoubleTap 
+            || this.props.onTouchStart 
+            || this.props.onTouchEnd) {
             return (
             <UIPreferencesConsumer>
                 {(preferences: UI_PREFERENCES) => {

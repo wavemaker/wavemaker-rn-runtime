@@ -485,6 +485,35 @@ test('should handle accordion without conditional classes', async () => {
   });
 });
 
+test('should render titleWrapper with icon and title correctly', () => {
+  const CompWithIcon = {
+    children: [
+      <WmAccordionpane
+        name="accordionpane1"
+        title="Title1"
+        key="Title1"
+        iconclass="wm-sl-l sl-apple"
+        subheading="subtitle1"
+        badgevalue=""
+        badgetype="default"
+      >
+        <WmLabel name="label1" caption="test caption1"></WmLabel>
+      </WmAccordionpane>
+    ]
+  } as WmAccordionProps;
+
+  const tree = renderComponent(CompWithIcon);
+  
+  // Verify title and subheading render inside titleWrapper
+  expect(tree.getByText('Title1')).toBeTruthy();
+  expect(tree.getByText('subtitle1')).toBeTruthy();
+  
+  // Verify icon is rendered
+  const icons = tree.UNSAFE_getAllByType(WmIcon);
+  const titleIcon = icons.find((icon: any) => icon.props.iconclass === 'wm-sl-l sl-apple');
+  expect(titleIcon).toBeTruthy();
+});
+
   test('render skeleton if showskeleton is true and showskeletonchildren is true', async () => {
     const renderSkeletonMock = jest.spyOn(
       WmAccordion.prototype,

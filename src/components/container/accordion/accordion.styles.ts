@@ -19,6 +19,7 @@ export type WmAccordionStyles = BaseStyles & {
   activeHeader: AllStyle,
   activeHeaderTitle: TextStyle,
   subheading: AllStyle,
+  titleWrapper: ViewStyle,
   titleIcon: WmIconStyles,
   activeTitleIcon: WmIconStyles,
   skeleton: WmSkeletonStyles
@@ -67,6 +68,11 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       },
       subheading: {
         color: themeVariables.accordionTitleColor
+      },
+      titleWrapper: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        flex: 1
       },
       icon: {
         root: {

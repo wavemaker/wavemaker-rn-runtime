@@ -17,7 +17,7 @@ export default class WmFormBody extends BaseComponent<WmFormBodyProps, WmFormBod
       const foundationStyle = this.theme.getStyle('app-form');
     return (
       <View 
-        style={this.theme.mergeStyle(this.styles.root, foundationStyle?.body)} 
+        style={this.theme.mergeStyle(this.styles.root, foundationStyle?.body?.root)} 
         onLayout={(event) => this.handleLayout(event)}
       >
         {this._background}
