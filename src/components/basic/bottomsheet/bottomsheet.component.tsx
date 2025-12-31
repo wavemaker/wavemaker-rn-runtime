@@ -769,32 +769,46 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                 enabledragsettle={props.enabledragsettle}
               >
                 {(contentStyle: any) => (
-                  <ScrollView
-                    ref={this.state.scrollViewRef}
-                    style={this.styles.sheetContentContainer}
-                    contentContainerStyle={[this.styles.sheetScrollContent]}
-                    alwaysBounceVertical={false}
-                    alwaysBounceHorizontal={false}
-                    bounces={false}
-                    showsVerticalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    onScroll={this.handleScroll}
-                    nestedScrollEnabled={true}
-                    scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
-                    {...this.getTestProps('scorllview')}
-                  >
-                    {props.enablemodalsupport ? (
+                  props.issticky ? (
+                    props.enablemodalsupport ? (
                       <ModalProvider value={this.sheetModalService}>
-                        <Animated.View style={contentStyle}>
+                        <Animated.View style={[contentStyle, this.styles.sheetContentContainer]}>
                           {props.children}
                         </Animated.View>
                       </ModalProvider>
                     ) : (
-                      <Animated.View style={contentStyle}>
+                      <Animated.View style={[contentStyle, this.styles.sheetContentContainer]}>
                         {props.children}
                       </Animated.View>
-                    )}
-                  </ScrollView>
+                    )
+                  ) : (
+                    <ScrollView
+                      ref={this.state.scrollViewRef}
+                      style={this.styles.sheetContentContainer}
+                      contentContainerStyle={[this.styles.sheetScrollContent]}
+                      alwaysBounceVertical={false}
+                      alwaysBounceHorizontal={false}
+                      bounces={false}
+                      showsVerticalScrollIndicator={false}
+                      scrollEventThrottle={16}
+                      onScroll={this.handleScroll}
+                      nestedScrollEnabled={true}
+                      scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
+                      {...this.getTestProps('scorllview')}
+                    >
+                      {props.enablemodalsupport ? (
+                        <ModalProvider value={this.sheetModalService}>
+                          <Animated.View style={contentStyle}>
+                            {props.children}
+                          </Animated.View>
+                        </ModalProvider>
+                      ) : (
+                        <Animated.View style={contentStyle}>
+                          {props.children}
+                        </Animated.View>
+                      )}
+                    </ScrollView>
+                  )
                 )}
               </AnimatedBottomsheetContent>
               {/*Adding SafeAreaView to ensure the bottom sheet is rendered above the Android button navigation bar when modal prop is false */}

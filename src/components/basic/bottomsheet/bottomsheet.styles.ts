@@ -4,16 +4,16 @@ import { TextStyle, ViewStyle } from 'react-native';
 import { WmSkeletonStyles } from '../skeleton/skeleton.styles';
 import ThemeVariables from '@wavemaker/app-rn-runtime/styles/theme.variables';
 export type WmBottomsheetStyles = BaseStyles & {
-  root: ViewStyle;
-  backdrop: ViewStyle;
-  container: ViewStyle;
-  dragHandleContainer: ViewStyle;
-  dragIconHandle: ViewStyle;
-  sheetContentContainer: ViewStyle;
-  sheetScrollContent: ViewStyle;
-  modalOverlay: ViewStyle;
-  centeredOverlay: ViewStyle;
-  skeleton: WmSkeletonStyles
+    root: ViewStyle;
+    backdrop: ViewStyle;
+    container: ViewStyle;
+    dragHandleContainer: ViewStyle;
+    dragIconHandle: ViewStyle;
+    sheetContentContainer: ViewStyle;
+    sheetScrollContent: ViewStyle;
+    modalOverlay: ViewStyle;
+    centeredOverlay: ViewStyle;
+    skeleton: WmSkeletonStyles
 };
 
 export const DEFAULT_CLASS = 'app-bottomsheet';
@@ -22,9 +22,9 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     const defaultStyles = defineStyles<WmBottomsheetStyles>({
         root: {
             position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
+            // top: 0,
+            // left: 0,
+            // right: 0,
             bottom: 0,
             zIndex: 9999,
             elevation: 9999,
@@ -93,10 +93,10 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
             alignItems: 'center'
         },
         skeleton: {
-        root: {
-         
-        }
-      } as WmSkeletonStyles
+            root: {
+
+            }
+        } as WmSkeletonStyles
     });
 
     addStyle(DEFAULT_CLASS, '', defaultStyles);
