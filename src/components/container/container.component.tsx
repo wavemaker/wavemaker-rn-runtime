@@ -92,12 +92,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
     const isRow = direction === "row";
-
-    if(isInnerView) {
-      dimensionStyle.flexGrow = 1;  
-      return dimensionStyle;
-    }
-
     if (height === 'fill') {
       if(!this.props?.['parent-direction']) {
         dimensionStyle.height = '100%';
