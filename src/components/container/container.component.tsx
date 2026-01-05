@@ -93,11 +93,6 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const dimensionStyle: ViewStyle = {};
     const isRow = direction === "row";
 
-    if(isInnerView) {
-      dimensionStyle.flexGrow = 1;  
-      return dimensionStyle;
-    }
-
     if (height === 'fill') {
       if(!this.props?.['parent-direction']) {
         dimensionStyle.height = '100%';
@@ -131,11 +126,19 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       }
       dimensionStyle.width = undefined;
     } 
-    else if (width === 'hug' || width === undefined) {
+    else if (width === 'hug') {
       if (isRow) {
         dimensionStyle.flexGrow = 0;                 
       } else {
         dimensionStyle.alignSelf = 'flex-start';     
+      }
+      dimensionStyle.width = undefined;
+    }
+    else if (width === undefined) {
+      if (isRow) {
+        dimensionStyle.flexGrow = 0;                 
+      } else {
+        dimensionStyle.alignSelf = 'stretch';       
       }
       dimensionStyle.width = undefined;
     }
@@ -328,8 +331,8 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     }
 
     const dimensions: ViewStyle = {
-      width: this.styles.root ? '100%' : undefined,
-      height: this.styles.root ? '100%' : undefined
+      width: this.styles.root.width ? '100%' : undefined,
+      height: this.styles.root.height ? '100%' : undefined
     };
 
     const autoLayoutDimensions = this.getDimensionStyle(this.props?.direction);
