@@ -134,6 +134,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   private keyboardDidHideListener!: EmitterSubscription;
   private backHandlerSubscription: NativeEventSubscription | null = null;
   private topInset: number = 0;
+  private bottomInset: number = 0;
   private iosKeyboardHeight: number = 0;
   private isIosKeyboardHeightSet: boolean = false;
   private sheetModalService: ModalService;
@@ -199,7 +200,9 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   }
 
   expandBottomSheet = () => {
-    const targetHeight = Math.min(this.expandedHeight, SCREEN_HEIGHT);
+    let targetHeight = Math.min(this.expandedHeight, SCREEN_HEIGHT);
+    let navBarHeight = (Platform.OS === 'android' && this.bottomInset < 40) ? 56 : 0
+    targetHeight += navBarHeight
     const callback = () => {
       this.updateState({
         isExpanded: true,
@@ -748,6 +751,11 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
           if (this.topInset !== topInset) {
             requestAnimationFrame(() => {
               this.topInset = topInset;
+            });
+          }
+          if (this.bottomInset !== bottomInset) {
+            requestAnimationFrame(() => {
+              this.bottomInset = bottomInset;
             });
           }
           return (
