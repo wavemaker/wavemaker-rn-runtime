@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, SectionList, Text, View, FlatList, LayoutChangeEvent, TouchableOpacity, Dimensions } from 'react-native';
+import { ActivityIndicator, SectionList, Text, View, FlatList, LayoutChangeEvent, TouchableOpacity, Dimensions, ViewStyle, DimensionValue } from 'react-native';
 import { isArray, isEmpty, isNil, isNumber, round } from 'lodash-es';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import { getGroupedData, getNumberOfEmptyObjects, isDefined } from "@wavemaker/app-rn-runtime/core/utils";
@@ -679,7 +679,31 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
     return [];
   }
 
+  private hasCustomSectionHeader(): boolean {
+    return typeof this.state.props.renderSectionHeader === 'function';
+  }
+
   private renderWithSectionList(props: WmListProps, isHorizontal = false) {
+    const defaultHeight = Dimensions.get('window').height;
+    const getSectionListHeight = (): DimensionValue => {
+      if (typeof props.listheight === 'function') {
+        try {
+          const result = props.listheight();
+          if (result != null) {
+            return result as DimensionValue;
+          }
+        } catch (e) {
+          // Function not yet defined (script not loaded) - use default
+        }
+        return defaultHeight;
+      }
+      return (props.listheight ?? defaultHeight) as DimensionValue;
+    };
+    
+    const sectionListStyle: ViewStyle = props.scrollenabled ? {
+      height: getSectionListHeight()
+    } : {};
+
     return (
       this.state.loadingData ? 
       this.renderLoadingIcon(props) :
@@ -689,8 +713,15 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
           horizontal={isHorizontal}
           contentContainerStyle={this.styles.root}
           sections={this.getSectionListData(props)}
-          renderSectionHeader={({ section: { key, data } }) => {
-            return this.renderHeader(props, key);
+          stickySectionHeadersEnabled={props.stickysectionheadersenabled}
+          scrollEnabled={props.scrollenabled}
+          nestedScrollEnabled={props.nestedscrollenabled}
+          style={sectionListStyle}
+          renderSectionHeader={({ section: { key, data } }: { section: { key: string; data: any[] } }) => {
+            if (this.hasCustomSectionHeader()) {
+              return (this.state.props.renderSectionHeader!(key, data) as React.ReactElement) || null;
+            }
+            return this.renderHeader(props, key) as React.ReactElement | null;
           }}
           renderSectionFooter={() => props.loadingdata ? this.renderLoadingIcon(props) : null}
           ListEmptyComponent={(itemInfo) => this.renderEmptyMessage(isHorizontal, itemInfo.item, itemInfo.index, props)}
@@ -703,6 +734,7 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
   renderWidget(props: WmListProps) {
     this.invokeEventCallback('onBeforedatarender', [this, this.state.props.dataset]);
     const isHorizontal = (props.direction === 'horizontal');
+    const useFlatList = isHorizontal || !props.groupby;
 
     return (
       <View
@@ -710,7 +742,7 @@ export default class WmList extends BaseComponent<WmListProps, WmListState, WmLi
         onLayout={(event) => this.handleLayout(event)}
       >
         {this._background}
-        {(isHorizontal || !props.groupby) ?
+        {useFlatList ?
           this.renderWithFlatList(props, isHorizontal)
           : this.renderWithSectionList(props, isHorizontal)}
       </View>

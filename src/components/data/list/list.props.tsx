@@ -49,4 +49,9 @@ export default class WmListProps extends BaseProps {
     responsive: boolean = false;
     fallback: boolean = false;
     horizontalscrolltoitem: boolean = true;
+    stickysectionheadersenabled?: boolean = false;
+    scrollenabled?: boolean = false;
+    nestedscrollenabled?: boolean = false;
+    listheight?: number | string | (() => number | string) = null as any;
+    renderSectionHeader?: (key: string, data: any[]) => React.ReactElement | null;
 }
