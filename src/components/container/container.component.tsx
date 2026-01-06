@@ -125,7 +125,9 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     if (width === 'fill') {
       if (isRow) {
-        dimensionStyle.flexGrow = 1;                
+        dimensionStyle.flexGrow = 1;
+        dimensionStyle.flexShrink = 1;
+        dimensionStyle.minWidth = 0;
       } else {
         dimensionStyle.alignSelf = 'stretch';       
       }
@@ -379,7 +381,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
                     <View style={[
                       isAutoLayout ? autoLayoutDimensionsInner : dimensions, 
                       this.styles.content,
-                      isAutoLayout ? { ...directionStyle, ...autoLayoutStyle } : {},
+                      isAutoLayout ? { ...directionStyle, ...autoLayoutStyle, minWidth: 0 } : {},
                       ]}>
                       {this.renderContent(props)}
                     </View>
