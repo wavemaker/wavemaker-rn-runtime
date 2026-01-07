@@ -150,19 +150,19 @@ export class ServiceVariable extends _ServiceVariable {
       return;
     }
 
-    const cacheConfig = (this.appConfig as any).cacheConfig;
+    const cache = (this.appConfig as any).cache;
     
-    if (!cacheConfig || !cacheConfig.enabled) {
+    if (!cache || !cache.enabled) {
       return;
     }
 
     const url = this.serviceInfo.directPath || this.serviceInfo.relativePath;
     
-    if (this.isUrlExcluded(url, cacheConfig.exclude)) {
+    if (this.isUrlExcluded(url, cache.exclude)) {
       return;
     }
 
-    const defaults = cacheConfig.defaults || {};
+    const defaults = cache.defaults || {};
     const timeout = defaults.timeout || 5 * 60 * 1000; // Default: 5 minutes
     const cacheType = defaults.type || 'session';
     const passThrough = defaults.passThrough !== false; // Default: true for pass-through
