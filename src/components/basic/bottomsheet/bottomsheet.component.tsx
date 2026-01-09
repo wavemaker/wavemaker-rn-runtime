@@ -772,12 +772,12 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                   props.issticky ? (
                     props.enablemodalsupport ? (
                       <ModalProvider value={this.sheetModalService}>
-                        <Animated.View style={[contentStyle, this.styles.sheetContentContainer]}>
+                        <Animated.View style={[contentStyle, this.styles.sheetContentContainer, { overflow: 'hidden' }]}>
                           {props.children}
                         </Animated.View>
                       </ModalProvider>
                     ) : (
-                      <Animated.View style={[contentStyle, this.styles.sheetContentContainer]}>
+                      <Animated.View style={[contentStyle, this.styles.sheetContentContainer, { overflow: 'hidden' }]}>
                         {props.children}
                       </Animated.View>
                     )
