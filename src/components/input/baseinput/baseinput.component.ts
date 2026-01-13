@@ -200,4 +200,8 @@ export abstract class BaseInputComponent< T extends BaseInputProps, S extends Ba
   onKeyPress(event: any) {
     this.invokeEventCallback('onKeypress', [ event, this.proxy]);
   }
+
+  onSubmitEditing(event: any) {
+    this.invokeEventCallback('onSubmitediting', [event, this.proxy]);
+  }
 }

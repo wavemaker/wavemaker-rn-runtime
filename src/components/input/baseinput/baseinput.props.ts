@@ -17,6 +17,7 @@ export default class BaseInputProps extends BaseProps {
   checkFormField?: any;
   onFieldChange?: any;
   triggerValidation?: any;
+  onSubmitEditing?: any;
   accessibilitylabel?: string = undefined;
   hint?: string = undefined;
   accessibilityrole?: AccessibilityRole;

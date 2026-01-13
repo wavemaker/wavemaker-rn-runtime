@@ -7,5 +7,4 @@ export default class WmTextProps extends BaseInputProps {
   skeletonwidth?: string = null as any;
   autocapitalize?: string = 'none';
   returnkeytype: 'auto' | 'next' | 'done' = 'auto';
-  onSubmitEditing:  Function = () => {};
 }

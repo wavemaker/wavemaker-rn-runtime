@@ -91,6 +91,7 @@ export default class WmText extends BaseInputComponent<WmTextProps, WmTextState,
           onBlur={this.onBlur.bind(this)}
           onFocus={this.onFocus.bind(this)}
           onKeyPress={this.onKeyPress.bind(this)}
+          onSubmitEditing={this.onSubmitEditing.bind(this)}
           onChangeText={this.onChangeText.bind(this)}
           onChange={this.invokeChange.bind(this)}
           allowContentSelection={this.styles.text.userSelect === 'text'}

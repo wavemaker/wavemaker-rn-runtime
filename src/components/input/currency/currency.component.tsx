@@ -101,6 +101,7 @@ export default class WmCurrency extends BaseNumberComponent<WmCurrencyProps, WmC
         onBlur={this.onBlur.bind(this)}
         onFocus={this.onFocus.bind(this)}
         onKeyPress={this.validateInputEntry.bind(this)}
+        onSubmitEditing={this.onSubmitEditing.bind(this)}
         onChangeText={(text) => {
           const {isValidText, validText} = validateInputOnDevice(text, "currency");
           const decimalPlaces = props.decimalPlaces;

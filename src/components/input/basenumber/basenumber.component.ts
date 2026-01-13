@@ -227,6 +227,10 @@ export abstract class BaseNumberComponent< T extends BaseNumberProps, S extends 
     this.setState({ isInputFocused: true});
   }
 
+  onSubmitEditing(event: any) {
+    this.invokeEventCallback('onSubmitediting', [event, this.proxy]);
+  }
+
   /**
    * returns the number of decimal places a number have.
    * @param value: number

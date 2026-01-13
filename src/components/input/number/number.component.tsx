@@ -75,6 +75,7 @@ export default class WmNumber extends BaseNumberComponent<WmNumberProps, WmNumbe
       onBlur={(event)=>{this.onBlur.bind(this)(event, !!props.displayValue)}}
       onFocus={this.onFocus.bind(this)}
       onKeyPress={this.validateInputEntry.bind(this)}
+      onSubmitEditing={this.onSubmitEditing.bind(this)}
       onChangeText={(text) => {
         this.onChangeText.bind(this)(text, 'number', !!props.displayValue);
       }}

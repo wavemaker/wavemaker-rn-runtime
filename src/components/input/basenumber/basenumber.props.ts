@@ -14,6 +14,7 @@ export default class BaseNumberProps extends BaseProps {
   required: boolean = false;
   triggerValidation: any;
   decimalPlaces: number = 2;
+  onSubmitEditing?: any;
   accessibilitylabel?: string = undefined;
   hint?: string = undefined;
   accessibilityrole?: AccessibilityRole;
