@@ -94,9 +94,12 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const isRow = direction === "row";
 
     if (isInnerView) {
-      if(width && width !== "hug"){
-        dimensionStyle.width = "100%"
-        dimensionStyle.height = "100%"
+      if (width && width !== 'hug') {
+        dimensionStyle.width = '100%';
+      }
+
+      if (height && height !== 'hug') {
+        dimensionStyle.height = '100%';
       }
       return dimensionStyle;
     }
