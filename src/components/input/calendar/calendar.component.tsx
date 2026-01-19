@@ -17,9 +17,6 @@ export class WmCalendarState extends BaseComponentState<WmCalendarProps> {
   startDate: Moment = null as any;
   endDate: Moment = null as any;
   selectionInProgress: boolean = false;
-  previousSelectedDate: Moment = null as any;
-  previousStartDate: Moment = null as any;
-  previousEndDate: Moment = null as any;
   calendar: Map<String, { date: number, events: any []}> = new Map();
 }
 
@@ -78,23 +75,19 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
           const startFormatted = moment(start).format(DEFAULT_DATE_FORMAT);
           const endFormatted = moment(date).format(DEFAULT_DATE_FORMAT);
           
-          // Store previous range for new callback
           const previousRange = {
-            start: this.state.startDate ? moment(this.state.startDate).format(DEFAULT_DATE_FORMAT) : null,
-            end: this.state.endDate ? moment(this.state.endDate).format(DEFAULT_DATE_FORMAT) : null
+            start: this.state.props.rangestartdate || null,
+            end: this.state.props.rangeenddate || null
           };
           
           this.updateState({
-            props: { ...this.state.props, startdate: startFormatted, enddate: endFormatted },
+            props: { ...this.state.props, rangestartdate: startFormatted, rangeenddate: endFormatted },
             startDate: start,
             endDate: date,
             viewDate: date,
-            selectionInProgress: false,
-            previousStartDate: this.state.startDate,
-            previousEndDate: this.state.endDate
+            selectionInProgress: false
           } as any);
           
-          // NEW onDateselect callback - pass previous and current range
           this.invokeEventCallback('onDateselect', [
             previousRange, 
             { start: startFormatted, end: endFormatted }, 
@@ -108,15 +101,13 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
             viewDate: date,
             selectionInProgress: true
           } as WmCalendarState);
-          // Don't fire callback - selection restarted
         }
       }
     } else {
       // Single date selection logic
-      const d = moment(date).format(DEFAULT_DATE_FORMAT);
-      const dateWindow = this.state.calendar.get(d);
+    const d = moment(date).format(DEFAULT_DATE_FORMAT);
+    const dateWindow = this.state.calendar.get(d);
       
-      // Store previous selection for new callback
       const previousDate = this.state.selectedDate 
         ? moment(this.state.selectedDate).format(DEFAULT_DATE_FORMAT) 
         : null;
@@ -124,14 +115,11 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
       this.updateState({
         props: {datavalue: d},
         selectedDate: date,
-        viewDate: date,
-        previousSelectedDate: this.state.selectedDate
+        viewDate: date
       } as WmCalendarState);
       
-      // ORIGINAL onSelect callback - unchanged
       this.invokeEventCallback('onSelect', [d, d, this, dateWindow?.events]);
       
-      // NEW onDateselect callback
       this.invokeEventCallback('onDateselect', [previousDate, d, this]);
     }
   }
@@ -179,9 +167,9 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
             selectedDate: newDate,
             viewDate: newDate
           } as WmCalendarState)
-        }
+      }
         break;
-      case 'startdate':
+      case 'rangestartdate':
         if ($new) {
           const newStartDate = isString($new) ? moment($new, DEFAULT_DATE_FORMAT) : moment($new);
           this.updateState({
@@ -190,7 +178,6 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
             selectionInProgress: !this.state.endDate
           } as WmCalendarState);
         } else {
-          // Clearing start date - reset entire range selection
           this.updateState({
             startDate: null as any,
             endDate: null as any,
@@ -198,7 +185,7 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
           } as WmCalendarState);
         }
         break;
-      case 'enddate':
+      case 'rangeenddate':
         if ($new) {
           const newEndDate = isString($new) ? moment($new, DEFAULT_DATE_FORMAT) : moment($new);
           this.updateState({
@@ -207,7 +194,6 @@ export default class WmCalendar extends BaseComponent<WmCalendarProps, WmCalenda
             selectionInProgress: false
           } as WmCalendarState);
         } else {
-          // Clearing end date - back to "selecting" state
           this.updateState({
             endDate: null as any,
             selectionInProgress: !!this.state.startDate

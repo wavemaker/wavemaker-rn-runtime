@@ -45,7 +45,7 @@ export class MonthViewProps {
   renderNextYearButton?: () => React.ReactNode = null as any;
   renderNextMonthButton?: () => React.ReactNode = null as any;
   renderChildDay? = (day: Moment) => (<></>);
-  selectDate? = (day: Moment) => {};
+  selectDate? = (day: Moment) => {}; 
   onViewChange? = (date: Moment) => {}; 
   //style
   getDayStyle? = (date: Moment) => ({});
