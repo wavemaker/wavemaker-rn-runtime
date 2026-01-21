@@ -119,14 +119,14 @@ export abstract class BaseChartComponent<T extends BaseChartComponentProps, S ex
     return scaled.toFixed(1) + suffix;
   }
 
-  getLegendView(colorScale?: any) {
+  getLegendView(colorScale?: any, offset: number = 0) {
     if (this.state.props.showlegend === 'hide') {
       return null;
     }
     const props = this.state.props;
     let top = props.showlegend === 'bottom' ? parseInt(this.styles.root.height as string) : 0;
     if (top) {
-      top = top - (50); // remove legendHeight
+      top = offset !== 0 ? top - 50 : top - (offset); // remove legendHeight
     }
     const orientation = (props.showlegend === 'right' || props.showlegend === 'left') ? 'vertical' : 'horizontal';
     return <VictoryLegend
@@ -135,8 +135,8 @@ export abstract class BaseChartComponent<T extends BaseChartComponentProps, S ex
       orientation={orientation}
       gutter={20}
       data={this.state.legendData}
-      style={{ border: { stroke: 'none' } }}
-      borderPadding={{top: 30, left: 50}}
+      style={{ border: { stroke: 'none' }, }}
+      borderPadding={{top: offset !== 0 ? 0 : 30, left: 50}}
       y={top}
     />
   }
@@ -169,16 +169,17 @@ export abstract class BaseChartComponent<T extends BaseChartComponentProps, S ex
   }
 
   // x axis with vertical lines having grid stroke colors
-  getXaxis() {
+  getXaxis(offset: number = 0) {
     const minIndex = 0;
     const maxIndex = this.state.xaxisDatakeyArr.length - 1;
     const props = this.state.props;
     const getTickValueLabel = props.xtickexpr as any;
-    let height = this.styles.root.height || 250;
-    let yaxislabeldistance = props.yaxislabeldistance ? props.yaxislabeldistance : height as number - 20;
+    let height = props.chartheight ?? (this.styles.root.height || 250);
     if (height && typeof height === 'string') {
       height = parseInt(height);
     }
+    let yaxislabeldistance = props.yaxislabeldistance ? props.yaxislabeldistance : height as number + offset - 20;
+    
     return <VictoryAxis crossAxis={false} label={(props.xaxislabel || props.xaxisdatakey || "name") + (props.xunits ? `(${props.xunits})` : '')}
                         style={{
                           axisLabel: this.theme.mergeStyle(this.styles.axisLabel, this.styles.yAxisLabel),
@@ -190,8 +191,16 @@ export abstract class BaseChartComponent<T extends BaseChartComponentProps, S ex
                           tickLabels: props.showxaxislabels === false ? {fill: 'none'} : this.theme.mergeStyle(this.styles.tickLabels, this.styles.xTickLabels)
                         }}
                         fixLabelOverlap= {props.autoadjustlabels?true:false}
-                        axisLabelComponent={<VictoryLabel y={yaxislabeldistance}/>}
-                        tickLabelComponent={<VictoryLabel y={props.offsetyaxis ? props.offsetyaxis : height as number - 30} angle={props.labelangle || 0}/>} theme={this.state.theme}
+                        axisLabelComponent={<VictoryLabel 
+                          y={yaxislabeldistance}
+                          />}
+                        tickLabelComponent={
+                          <VictoryLabel 
+                            y={props.offsetyaxis ? props.offsetyaxis : height as number + offset - 30} 
+                            angle={props.labelangle || 0}
+                          />
+                        } 
+                        theme={this.state.theme}
                         tickCount={this.state.xaxisDatakeyArr.length} 
                         invertAxis={this.isRTL}
                         tickFormat= {(d: number, i: number, ticks: any) => {
