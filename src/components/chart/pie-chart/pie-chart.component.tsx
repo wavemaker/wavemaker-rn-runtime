@@ -111,9 +111,10 @@ export default class WmPieChart extends BaseChartComponent<WmPieChartProps, WmPi
     const pieData = this.state.data[0];
     const chartWidth = this.state.chartWidth 
       - (props.showlegend === 'right' ? this.state.legendWidth : 0);
-    const chartHeight = (this.styles.root.height ? this.state.totalHeight : chartWidth) 
+    const chartHeight = props.chartheight ?? 
+    ((this.styles.root.height ? this.state.totalHeight : chartWidth) 
       - this.state.infoHeight 
-      - (props.showlegend === 'right' ? 0 : this.state.legendHeight);
+      - (props.showlegend === 'right' ? 0 : this.state.legendHeight));
     let radius = (Math.min(chartWidth, chartHeight) - 40)/ 2;
     let innerRadius = props.donutratio * radius;
     let styleProp = {};
@@ -133,8 +134,20 @@ export default class WmPieChart extends BaseChartComponent<WmPieChartProps, WmPi
         color: this.state.colors[index % (this.state.colors.length)]
       };
     });
+
+    const containerStyle = {...this.styles.root}
+
+    if(props.chartheight && this.styles.root?.height) {
+      if(containerStyle['height']) {
+        containerStyle['minHeight'] = containerStyle['height'];
+        delete containerStyle['height'];
+      } else {
+        containerStyle['minHeight'] = this.state.totalHeight;
+      }
+    }
+
     return (
-      <View style={[{opacity: this.state.opacity}, this.styles.root]}
+      <View style={[{opacity: this.state.opacity}, containerStyle]}
         {...getAccessibilityProps(AccessibilityWidgetType.LINECHART, props)}
         onLayout={this.onViewLayoutChange}
         key={`${props.title}_pie_chart`}

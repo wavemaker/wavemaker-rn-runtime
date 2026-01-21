@@ -91,10 +91,30 @@ onSelect(event: any, data: any){
     if (!this.state.data.length) {
       return null;
     }
+
+    let offsetTop = props.offsettop;
+    let offsetHeight = 0;
+    let victoryChartHeight = props.chartheight ?? this.styles.root.height;
+
+    if(this.styles.root?.height && typeof this.styles.root?.height === 'number') {
+      offsetTop = (this.styles.root.height / 250) * props.offsettop;
+      offsetHeight = (this.styles.root.height >= 250 && !props.chartheight) ? 0 : offsetTop + props.offsetbottom;
+    }
+
+    if(typeof victoryChartHeight === 'number') {
+      victoryChartHeight = victoryChartHeight + offsetHeight;
+    }
+
+    let containerStyle = {...this.styles.root}
+    if(containerStyle?.height) {
+      containerStyle['minHeight'] = containerStyle['height'];
+      delete containerStyle['height'];
+    }
+
     let mindomain={x: this.props.xdomain === 'Min' ? this.state.chartMinX: undefined, y: this.props.ydomain === 'Min' ? this.state.chartMinY: undefined};
     return (<View
       {...getAccessibilityProps(AccessibilityWidgetType.LINECHART, props)}
-      style={this.styles.root}
+      style={containerStyle}
       onLayout={this.onViewLayoutChange.bind(this)}
     >
       <View>
@@ -110,12 +130,20 @@ onSelect(event: any, data: any){
       <View ref={this.viewRef}>
       {this.getTooltip()}
       <VictoryChart theme={this.state.theme}
-                          height={(this.styles.root.height) as number}
+                          height={victoryChartHeight as number}
                           width={this.state.chartWidth || this.screenWidth}
                           minDomain={mindomain}
-                          padding={{ top: props.offsettop, bottom: props.offsetbottom, left: this.isRTL ? props.offsetright : props.offsetleft, right: this.isRTL ? props.offsetleft : props.offsetright }}>
-      {this.getLegendView()}
-      {this.getXaxis()}
+                          padding={{ top: offsetTop, bottom: props.offsetbottom, left: this.isRTL ? props.offsetright : props.offsetleft, right: this.isRTL ? props.offsetleft : props.offsetright }}>
+      {this.getLegendView(
+        undefined, 
+        (
+          (
+            (this.styles.root?.height && typeof this.styles.root?.height === 'string') || 
+            (this.styles.root?.height && typeof this.styles.root?.height === 'number' && this.styles.root.height >= 250)) ? 
+            0 : offsetHeight
+        )
+      )}
+      {this.getXaxis(offsetHeight)}
       {this.getYAxis()}
       {
         props.viewtype === 'Stacked' ? <VictoryStack 

@@ -52,9 +52,29 @@ export default class WmBubbleChart extends BaseChartComponent<WmBubbleChartProps
     if (!this.state.data?.length) {
       return null;
     }
+
+    let offsetTop = props.offsettop;
+    let offsetHeight = 0;
+    let victoryChartHeight = props.chartheight ?? this.styles.root.height;
+
+    if(this.styles.root?.height && typeof this.styles.root?.height === 'number') {
+      offsetTop = (this.styles.root.height / 250) * props.offsettop;
+      offsetHeight = (this.styles.root.height >= 250 && !props.chartheight) ? 0 : offsetTop + props.offsetbottom;
+    }
+
+    if(typeof victoryChartHeight === 'number') {
+      victoryChartHeight = victoryChartHeight + offsetHeight;
+    }
+
+    let containerStyle = {...this.styles.root}
+    if(containerStyle?.height) {
+      containerStyle['minHeight'] = containerStyle['height'];
+      delete containerStyle['height'];
+    }
+
     return (<View
       {...getAccessibilityProps(AccessibilityWidgetType.LINECHART, props)}
-      style={this.styles.root}
+      style={containerStyle}
       onLayout={this.onViewLayoutChange.bind(this)}
     >
       <View>
@@ -68,9 +88,9 @@ export default class WmBubbleChart extends BaseChartComponent<WmBubbleChartProps
       {this.getTooltip()}
       <VictoryChart
         theme={this.state.theme}
-        height={this.styles.root.height as number}
+        height={victoryChartHeight as number}
         width={this.state.chartWidth || this.screenWidth}
-        padding={{ top: props.offsettop, bottom: props.offsetbottom, left: this.isRTL ? props.offsetright : props.offsetleft, right: this.isRTL ? props.offsetleft : props.offsetright }}
+        padding={{ top: offsetTop, bottom: props.offsetbottom, left: this.isRTL ? props.offsetright : props.offsetleft, right: this.isRTL ? props.offsetleft : props.offsetright }}
       >
         <VictoryLegend
           name={'legend'}
@@ -80,8 +100,16 @@ export default class WmBubbleChart extends BaseChartComponent<WmBubbleChartProps
           data={[]}
           theme={this.state.theme}
         />
-        {this.getLegendView()}
-        {this.getXaxis()}
+        {this.getLegendView(
+          undefined, 
+          (
+            (
+              (this.styles.root?.height && typeof this.styles.root?.height === 'string') || 
+              (this.styles.root?.height && typeof this.styles.root?.height === 'number' && this.styles.root.height >= 250)) ? 
+              0 : offsetHeight
+          )
+        )}
+        {this.getXaxis(offsetHeight)}
         {this.getYAxis()}
         {this.state.data.map((d: any, i: number) => {
         return <VictoryScatter

@@ -57,4 +57,5 @@ export default class BaseChartComponentProps extends SkeletonAnimationProps {
   ynumberformat?: string = '';
   showxaxislabels: boolean = true;
   showyaxislabels: boolean = true;
+  chartheight?: number;
 }
