@@ -7,7 +7,8 @@ export default class WmPageContentProps extends SkeletonAnimationProps {
     onSwipeup?: Function = null as any;  
     onSwipedown?: Function = null as any;
     keyboardverticaloffset: number = 100;
-    keyboardpersisttaps: 'never'| 'always' | 'handled' = 'never';
+  
+    keyboardpersisttaps: 'never'| 'always' | 'handled' = 'handled';
     consumenotch: boolean = true;
     onscroll: string = '';
 }

@@ -8,7 +8,12 @@ export const FloatingLabel = (props: {
     style?: TextStyle & ViewStyle,
     moveUp: boolean,
   }) => {
-    const width = (props.style?.width as number) || 160;
+    const [labelTextWidth, setLabelTextWidth] = useState(0);
+    const paddingLeft = ((props.style as any)?.paddingLeft ?? (props.style as any)?.paddingHorizontal ?? 0) as number;
+    const paddingRight = ((props.style as any)?.paddingRight ?? (props.style as any)?.paddingHorizontal ?? 0) as number;
+    const width =
+      (props.style?.width as number) ||
+      (labelTextWidth ? labelTextWidth + paddingLeft + paddingRight : undefined);
     const [labelPositionX] = useState(new Animated.Value(0));
     const [labelPositionY] = useState(new Animated.Value(0));
     const [labelScale] = useState(new Animated.Value(1));
@@ -16,7 +21,7 @@ export const FloatingLabel = (props: {
     useEffect(() => {
       Animated.parallel([
         Animated.timing(labelPositionX, {
-          toValue: props.moveUp ? -1 * 0.1 * width : 0,
+          toValue: props.moveUp ? -1 * 0.1 * (width || labelTextWidth || 0) : 0,
           duration: 200,
           useNativeDriver: true,
         }),
@@ -31,12 +36,12 @@ export const FloatingLabel = (props: {
           useNativeDriver: true,
         })
       ]).start();
-    }, [props.moveUp]);
+    }, [props.moveUp, fontSize, width, labelTextWidth]);
     return (
         <Animated.View style={[{
             position: 'absolute',
             zIndex: 1,
-            width: width,
+            ...(width ? { width } : {}),
             transform: [
                 {translateY: labelPositionY},
                 {translateX: labelPositionX},

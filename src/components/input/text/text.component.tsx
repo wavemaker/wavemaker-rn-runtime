@@ -14,8 +14,8 @@ export class WmTextState extends BaseInputState<WmTextProps> {
 
 export default class WmText extends BaseInputComponent<WmTextProps, WmTextState, WmTextStyles> {
 
-  constructor(props: WmTextProps) {
-    super(props, DEFAULT_CLASS, new WmTextProps(), new WmTextState());
+  constructor(props: WmTextProps,  defaultClass: string = DEFAULT_CLASS, defaultProps: WmTextProps = new WmTextProps(), defaultState: WmTextState = new WmTextState()) {
+    super(props, defaultClass, defaultProps, defaultState);
   }
 
   public getStyleClassName(): string | undefined {

@@ -369,12 +369,12 @@ export class Theme {
     }
 
     getStyle(name: string) {
+        if (!name || typeof (name as any) !== 'string') {
+            return {};
+        }
         let style = this.cache[name];
         if (style) {
             return style;
-        }
-        if (!name) {
-            return {};
         }
         if (name.indexOf(' ') > 0) {
             style = this.mergeStyle(...(name.split(' ').map(c => this.getStyle(c))));
