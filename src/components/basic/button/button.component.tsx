@@ -12,7 +12,7 @@ import { createSkeleton } from '../skeleton/skeleton.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 
 export class WmButtonState extends BaseComponentState<WmButtonProps> {
-
+  contentWidth?: number;
 }
 
 export default class WmButton extends BaseComponent<WmButtonProps, WmButtonState, WmButtonStyles> {
@@ -73,22 +73,68 @@ export default class WmButton extends BaseComponent<WmButtonProps, WmButtonState
     });
   }
 
+  private handleContentLayout = (event: LayoutChangeEvent) => {
+    if(this.styles?.root?.flex === 1){
+      return;
+    }
+    const { width } = event.nativeEvent.layout;
+    const rootWidth = this.styles.root.width;
+    const hasExplicitWidth = rootWidth && 
+                            rootWidth !== '100%' && 
+                            !(typeof rootWidth === 'string' && rootWidth.includes('%'));
+    
+    if (!hasExplicitWidth && width > 0 && this.state.contentWidth !== width) {
+      const paddingLeft = this.styles.root.paddingLeft || 0;
+      const paddingRight = this.styles.root.paddingRight || 0;
+      const paddingLeftNum = typeof paddingLeft === 'number' ? paddingLeft : 
+                             (typeof paddingLeft === 'string' ? parseFloat(paddingLeft) || 0 : 0);
+      const paddingRightNum = typeof paddingRight === 'number' ? paddingRight : 
+                              (typeof paddingRight === 'string' ? parseFloat(paddingRight) || 0 : 0);
+      const totalWidth = width + paddingLeftNum + paddingRightNum;
+      
+      if (totalWidth > 0) {
+        this.updateState({
+          contentWidth: totalWidth
+        } as any);
+      }
+    }
+  }
+
   renderWidget(props: WmButtonProps) {
+    const rootStyle = this.styles.root;
+    const isFill = rootStyle.flex === 1;
+    const hasExplicitWidth =
+      rootStyle.width !== undefined && rootStyle.width !== null;
+
+    const preventShrink = !isFill && !hasExplicitWidth;
+
+    const buttonWidth = hasExplicitWidth ? rootStyle.width : 
+                       (this.state.contentWidth ? this.state.contentWidth : undefined);
+    
+    const isPercentageWidth = typeof buttonWidth === 'string' && buttonWidth.includes('%');
+    const tappableWidth = buttonWidth 
+      ? (isPercentageWidth ? '100%' : buttonWidth)
+      : undefined;
+    
+    
     return (
       <>
       <Animatedview entryanimation={props.animation} delay={props.animationdelay}
         onLayout={(event: LayoutChangeEvent) => this.handleLayout(event)}
         style={[
-          this.styles.root,
+          rootStyle,
           {
             paddingTop: 0,
             paddingBottom: 0,
             paddingLeft: 0,
             paddingRight: 0,
             overflow: 'hidden',
-            flexDirection: 'column'
+            flexDirection: 'column',
+            flexShrink: preventShrink ? 0 : 1,
+            ...(isFill ? { flexGrow: 1 } : {}),
+            ...(buttonWidth ? { width: buttonWidth } : {})
           },
-          this.styles.root.height == "100%" ? {flex: 1}:{}
+          rootStyle.height === '100%' ? { flex: 1 } : {}
         ]}
         >
         {this._background}
@@ -99,9 +145,9 @@ export default class WmButton extends BaseComponent<WmButtonProps, WmButtonState
             paddingBottom: this.styles.root.paddingBottom,
             paddingLeft: this.styles.root.paddingLeft,
             paddingRight: this.styles.root.paddingRight,
-            width: '100%',
             height: this.styles.root.height ? '100%' : null,
             justifyContent: 'center',
+            ...(tappableWidth ? { width: tappableWidth } : {})
           }}
           rippleColor = {this.styles.root.rippleColor}
           target={this}
@@ -111,9 +157,13 @@ export default class WmButton extends BaseComponent<WmButtonProps, WmButtonState
             props
           )}}>
           <View
+            onLayout={this.handleContentLayout}
             style={[
               this.styles.content,
-              { flexDirection: props.iconposition === 'top' ? 'column' : 'row' }
+              { 
+                flexDirection: props.iconposition === 'top' ? 'column' : 'row',
+                alignSelf: 'center',
+              }
             ]}>
             {props.iconposition === 'top' && this.prepareIcon(props)}
             {props.iconposition === 'left' && this.prepareIcon(props)}

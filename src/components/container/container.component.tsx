@@ -92,6 +92,18 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const { width, height }: any = baseStyle;
     const dimensionStyle: ViewStyle = {};
     const isRow = direction === "row";
+
+    if (isInnerView) {
+      if (width && width !== 'hug') {
+        dimensionStyle.width = '100%';
+      }
+
+      if (height && height !== 'hug') {
+        dimensionStyle.height = '100%';
+      }
+      return dimensionStyle;
+    }
+
     if (height === 'fill') {
       if(!this.props?.['parent-direction']) {
         dimensionStyle.height = '100%';
@@ -366,7 +378,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
               <Tappable 
                 {...this.getTestPropsForAction()} 
                 target={this} 
-                styles={[isAutoLayout ? { ...autoLayoutDimensions, ...directionStyle } : dimensions]} 
+                styles={[isAutoLayout ? { ...autoLayoutDimensionsInner, ...directionStyle } : dimensions]} 
                 disableTouchEffect={this.state.props.disabletoucheffect}
               >
                   {props.sticky ? (
