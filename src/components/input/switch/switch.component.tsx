@@ -45,7 +45,7 @@ export default class WmSwitch extends BaseDatasetComponent<WmSwitchProps, WmSwit
     this.onChange(value);
     this.invokeEventCallback('onTap', [ event, this.proxy ]);
   }
-  renderChild(item: any, index: any) {
+  renderChild(item: any, index: any, totalItems: number) {
     let btnClass = 'button';
     const props = this.state.props;
     if(index === 0) {
@@ -60,6 +60,7 @@ export default class WmSwitch extends BaseDatasetComponent<WmSwitchProps, WmSwit
       accessibilityState: {
       selected: isSelected,
     }};
+    const switchBtnWidth = {width: `${100/totalItems}%`}
     return (
       <Tappable
         disableTouchEffect={this.state.props.disabletoucheffect}
@@ -69,6 +70,7 @@ export default class WmSwitch extends BaseDatasetComponent<WmSwitchProps, WmSwit
         styles={[
           this.styles.button,
           this.styles[btnClass],
+          switchBtnWidth,
           isSelected ? this.styles.selectedButton : null]}
           key={item.key}>
         {this.state.props.iconclass ?
@@ -98,10 +100,10 @@ export default class WmSwitch extends BaseDatasetComponent<WmSwitchProps, WmSwit
   renderItems() {
     const items = this.state.dataItems;
     if(this._showSkeleton) {
-      return [{}, {}, {}].map((item: any, index: any) => this.renderChild(item, index))
+      return [{}, {}, {}].map((item: any, index: any) => this.renderChild(item, index, items.length))
     }
     return items && items.length ?
-      items.map((item: any, index: any) => this.renderChild(item, index)): null
+      items.map((item: any, index: any) => this.renderChild(item, index, items.length)): null
   }
 
   renderWidget(props: WmSwitchProps) {
