@@ -71,6 +71,7 @@ export default class WmText extends BaseInputComponent<WmTextProps, WmTextState,
           floatingLabel={props.floatinglabel}
           floatingLabelStyle={this.styles.floatingLabel}
           activeFloatingLabelStyle={this.styles.activeFloatingLabel}
+          inactiveFloatingLabelStyle={this.styles.inactiveFloatingLabel}
           placeholderTextColor={this.styles.placeholderText.color as any}
           isInputFocused={ this.state.isInputFocused }
           style={[this.theme.mergeStyle(this.styles.root, foundationStyle?.root), 

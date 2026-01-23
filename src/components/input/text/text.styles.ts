@@ -9,6 +9,7 @@ export type WmTextStyles = BaseStyles & {
   placeholderText: AllStyle;
   floatingLabel: AllStyle;
   activeFloatingLabel: AllStyle;
+  inactiveFloatingLabel: AllStyle;
   skeleton: WmSkeletonStyles;
 };
 
@@ -42,6 +43,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     },
     floatingLabel: {},
     activeFloatingLabel: {},
+    inactiveFloatingLabel: {},
     skeleton: {
       root: {
         width: '100%',
@@ -97,6 +99,9 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     },
     activeFloatingLabel: {
       color: themeVariables.activeFloatingLabelColor,
+    },
+    inactiveFloatingLabel: {
+      color: themeVariables.floatingLabelColor,
     }
   });
     addStyle('app-input', '', {
@@ -108,6 +113,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     placeholderText: {},
     floatingLabel: {},
     activeFloatingLabel: {},
+    inactiveFloatingLabel: {},
     skeleton: {
       root: {}
     } as any as WmSkeletonStyles
