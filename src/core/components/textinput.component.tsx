@@ -50,6 +50,7 @@ export const WMTextInput = React.forwardRef((props: (TextInputProps &
     floatingLabel: string
     floatingLabelStyle:  TextStyle & ViewStyle,
     activeFloatingLabelStyle: TextStyle & ViewStyle,
+    inactiveFloatingLabelStyle?: TextStyle & ViewStyle,
     customDisplayValue?: string,
     isInputFocused: boolean,
     autoCapitalize?: string,
@@ -158,7 +159,12 @@ export const WMTextInput = React.forwardRef((props: (TextInputProps &
             label={props.floatingLabel ?? props.placeholder} 
             style={{
               ...(props.floatingLabelStyle || []),
-              ...(props.isInputFocused ? (props.activeFloatingLabelStyle || {}) : {})
+              ...(props.isInputFocused 
+                ? (props.activeFloatingLabelStyle || {}) 
+                : (value.current || displayValue) 
+                  ? (props.inactiveFloatingLabelStyle || {}) 
+                  : {}
+              )
             }}/>
         ) : null}
         {(Platform.OS === 'android' && !props.editable) ? (
