@@ -81,6 +81,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       searchButton: {
         root: {
           alignItems: 'center',
+          alignSelf: 'center',
           justifyContent: 'center',
           borderRadius: 0,
           borderTopRightRadius: 28,
