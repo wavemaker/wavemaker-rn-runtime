@@ -305,6 +305,12 @@ export class Theme {
             style['marginTop'] = style['marginTop'] ?? style['margin'];
             style['marginBottom'] = style['marginBottom'] ?? style['margin'];
             delete style['margin'];
+        }      
+        if (!isNil(style['opacity']) && typeof style['opacity'] === 'string' && style['opacity'].endsWith('%')) {
+            const percentage = parseFloat(style['opacity']);
+            if (!isNaN(percentage)) {
+                style['opacity'] = percentage / 100;
+            }
         }
         if (!isNil(style['padding'])) {
             style['paddingLeft'] = style['paddingLeft'] ?? style['padding'];
