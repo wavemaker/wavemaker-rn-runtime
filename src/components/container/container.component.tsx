@@ -48,6 +48,7 @@ export class WmContainerState extends PartialHostState<WmContainerProps> {
 export default class WmContainer extends PartialHost<WmContainerProps, WmContainerState, WmContainerStyles> {
   static contextType = StickyWrapperContext;
   private containerRef: React.RefObject<View | null>;
+  private scrollViewRef = React.createRef<ScrollView>();
   private stickyContainerOpacity: Animated.Value;
   private appConfig = injector.get<AppConfig>('APP_CONFIG');
   insets: EdgeInsets | null = {
@@ -71,7 +72,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
   getBackground(): React.JSX.Element | null {
     return this._showSkeleton ? null : this._background
   }
-  
+
   // Compute root style respecting 'fill'|'hug'|<size> for width/height.
   private getRootContainerStyle(): ViewStyle {
     // const { width, height } = this.props;
@@ -82,17 +83,17 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     if (height === 'fill') {
       if (isRow) {
-        dimensionStyle.alignSelf = 'stretch';        
+        dimensionStyle.alignSelf = 'stretch';
       } else {
-        dimensionStyle.flexGrow = 1;                 
+        dimensionStyle.flexGrow = 1;
       }
       dimensionStyle.height = undefined;
-    } 
+    }
     else if (height === 'hug') {
       if (isRow) {
-        dimensionStyle.alignSelf = 'flex-start';     
+        dimensionStyle.alignSelf = 'flex-start';
       } else {
-        dimensionStyle.flexGrow = 0;                 
+        dimensionStyle.flexGrow = 0;
       }
       dimensionStyle.height = undefined;
     }
@@ -103,17 +104,17 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     if (width === 'fill') {
       if (isRow) {
-        dimensionStyle.width = '100%';               
+        dimensionStyle.width = '100%';
       } else {
-        dimensionStyle.alignSelf = 'stretch';       
+        dimensionStyle.alignSelf = 'stretch';
         dimensionStyle.width = undefined;
       }
-    } 
+    }
     else if (width === 'hug') {
       if (isRow) {
-        dimensionStyle.flexGrow = 0;                 
+        dimensionStyle.flexGrow = 0;
       } else {
-        dimensionStyle.alignSelf = 'flex-start';     
+        dimensionStyle.alignSelf = 'flex-start';
       }
       dimensionStyle.width = undefined;
     }
@@ -138,12 +139,12 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     /* Check if any of the new layout props are provided. If not, return an empty
     style object to maintain backward compatibility. */
-    const useNewLayoutSystem = 
-        direction !== undefined || 
-        wrap !== undefined || 
-        gap !== undefined || 
-        alignment !== undefined ||
-        columngap !== undefined;
+    const useNewLayoutSystem =
+      direction !== undefined ||
+      wrap !== undefined ||
+      gap !== undefined ||
+      alignment !== undefined ||
+      columngap !== undefined;
 
     if (!useNewLayoutSystem) {
       return {};
@@ -203,24 +204,24 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       ...layoutStyle,
     };
   }
-  
+
   public renderSkeleton(props: WmContainerProps): React.ReactNode {
       if(!props.showskeletonchildren) {
-        const dimensions = {
-          width: this.styles.root.width ? '100%' : undefined,
-          height: this.styles.root.height ? '100%' : undefined
-        };    
+      const dimensions = {
+        width: this.styles.root.width ? '100%' : undefined,
+        height: this.styles.root.height ? '100%' : undefined
+      };
         const skeletonStyles: WmSkeletonStyles = this.props?.styles?.skeleton || { root: {}, text: {}  } as WmSkeletonStyles
-        return createSkeleton(this.theme, skeletonStyles, {
-          ...this.styles.root
-        }, (<View style={[this.styles.root, { opacity: 0 }]}>
-                  <Tappable {...this.getTestPropsForAction()} target={this} styles={dimensions} disableTouchEffect={this.state.props.disabletoucheffect}>
+      return createSkeleton(this.theme, skeletonStyles, {
+        ...this.styles.root
+      }, (<View style={[this.styles.root, { opacity: 0 }]}>
+        <Tappable {...this.getTestPropsForAction()} target={this} styles={dimensions} disableTouchEffect={this.state.props.disabletoucheffect}>
             <View style={[dimensions as ViewStyle,  this.styles.content]}>{this.renderContent(props)}</View>
         </Tappable>
 
-        </View>))
-      }
-      return null;
+      </View>))
+    }
+    return null;
   }
 
   public getStickyHeaderTranslateY(){
@@ -241,6 +242,11 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
         delay: 500,
         useNativeDriver: true
       }).start();
+    }
+
+    //emiting container wdiget scrollview ref value to bottom sheet widget(bottom sheet sticky header/footer feature)
+    if (this.scrollViewRef.current) {
+      this.notify('containerScrollViewReady', [this.scrollViewRef], true);
     }
   }
 
@@ -266,13 +272,13 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
             </View>
           </StickyContainer>
         ) : <></>}
-        <Animated.View 
+        <Animated.View
           style={[
-            dimensions as ViewStyle, 
-            { opacity: this.stickyContainerOpacity }, 
+            dimensions as ViewStyle,
+            { opacity: this.stickyContainerOpacity },
             this.styles.content,
             autoLayoutStyle
-          ]} 
+          ]}
           ref={this.containerRef}
         >
           {this.renderContent(props)}
@@ -303,35 +309,36 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
           this.insets = insets;
           return (
-            <Animatedview 
-              entryanimation={props.animation} 
-              delay={props.animationdelay} 
+            <Animatedview
+              entryanimation={props.animation}
+              delay={props.animationdelay}
               style={rootStyle}
               onLayout={(event: LayoutChangeEvent, ref: React.RefObject<View>) => {
                 this.handleLayout(event, ref);
               }}
             >
               {this.getBackground()}
-              <Tappable 
-                {...this.getTestPropsForAction()} 
-                target={this} 
-                styles={dimensions} 
+              <Tappable
+                {...this.getTestPropsForAction()}
+                target={this}
+                styles={dimensions}
                 disableTouchEffect={this.state.props.disabletoucheffect}
               >
                 {props.sticky ? (
                   this.renderStickyContent(props, dimensions, styles, autoLayoutStyle)
                 ) : !props.scrollable ? (
                   <View style={[
-                    dimensions as ViewStyle, 
+                    dimensions as ViewStyle,
                     this.styles.content,
                     autoLayoutStyle]}>
                     {this.renderContent(props)}
                   </View>
                 ) : (
-                  <ScrollView 
+                  <ScrollView
                     style={[dimensions as ViewStyle, this.styles.content, autoLayoutStyle]}
-                    onScroll={(event) => this.notify('scroll', [event])}
+                    onScroll={(event) => this.notify('scroll', [event], props.emittoparent)}
                     scrollEventThrottle={48}
+                    ref={this.scrollViewRef}
                   >
                     {this.renderContent(props)}
                   </ScrollView>

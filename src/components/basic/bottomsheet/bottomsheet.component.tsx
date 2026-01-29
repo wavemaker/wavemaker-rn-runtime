@@ -1,7 +1,7 @@
 import React, { createRef } from 'react';
 import { BaseComponent, BaseComponentState } from '@wavemaker/app-rn-runtime/core/base.component';
 import { View, PanResponder, Dimensions, TouchableWithoutFeedback, Platform, PanResponderGestureState, StatusBar, BackHandler, DimensionValue, KeyboardAvoidingView, Keyboard, EmitterSubscription, Modal, NativeEventSubscription, Pressable } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   withTiming,
@@ -72,8 +72,40 @@ const AnimatedBottomsheetContent = ({
   onBackdropPress,
   onDragHandlePress,
   getTestProps,
-  enabledragsettle
+  enabledragsettle,
+  scrollRef,
+  containerScrollRef,
+  configurePanGesture
+
 }: any) => {
+
+
+  // Simple RNGH GestureDetector attached to the same view as the PanResponder (panHandlers).
+  // No thresholds/validation: logs translationY directly during pan.
+  const panGesture = React.useMemo(() => {
+    // Create base Pan gesture
+    const pan = Gesture.Pan().runOnJS(true);
+
+    // Add external gestures for ScrollViews (container widget scrollview)
+    if (scrollRef && containerScrollRef) {
+      pan.simultaneousWithExternalGesture(
+        scrollRef as any,
+        containerScrollRef as any
+      );
+    } else if (scrollRef) {
+      pan.simultaneousWithExternalGesture(scrollRef as any);
+    } else if (containerScrollRef) {
+      pan.simultaneousWithExternalGesture(containerScrollRef as any);
+    }
+
+    // Apply custom logic from parent BottomSheet class
+    if (configurePanGesture) {
+      configurePanGesture(pan);
+    }
+
+    return pan;
+  }, [scrollRef, containerScrollRef, configurePanGesture]);
+
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
     opacity: backdropOpacity.value
   }));
@@ -104,14 +136,16 @@ const AnimatedBottomsheetContent = ({
 
       <Animated.View
         style={[styles.container, containerAnimatedStyle]}
-        {...panHandlers}
+      // {...panHandlers}
       >
         <View style={styles.dragHandleContainer} {...dragHandlePanHandlers}>
           <Pressable onPress={onDragHandlePress}>
             <View style={styles.dragIconHandle} {...getTestProps('draghandle')} />
           </Pressable>
         </View>
-        {children(contentStyle)}
+        <GestureDetector gesture={panGesture}>
+          {children(contentStyle)}
+        </GestureDetector>
       </Animated.View>
     </>
   );
@@ -138,6 +172,10 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   private isIosKeyboardHeightSet: boolean = false;
   private sheetModalService: ModalService;
   private isDragHandleExpanding: boolean = false;
+  //container widget scrollview ref and y offset value
+  private containerscrollViewRef: any = null
+  private containerscrollYoffset: number = 0
+
 
   // Reanimated shared values - created once and reused
   private translateY!: SharedValue<number>;
@@ -267,7 +305,17 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   constructor(props: WmBottomsheetProps) {
     super(props, DEFAULT_CLASS, new WmBottomsheetProps(), new WmBottomsheetState());
     this.calculatedHeight = this.calculateSheetHeight(props.bottomsheetheightratio);
-
+    //container srollview ref
+    this.subscribe('containerScrollViewReady', (ref: React.RefObject<any>) => {
+      if (ref && ref.current) {
+        this.containerscrollViewRef = ref
+      }
+    });
+    //container scrollview y offset value
+    this.subscribe('scroll', (e: any) => {
+      const offsetY = e.nativeEvent.contentOffset.y;
+      this.containerscrollYoffset = offsetY
+    });
     // Use bottomsheetexpandedheightratio if provided, otherwise use expandedDefaultHeight
     const expandedRatio = props.bottomsheetexpandedheightratio || this.expandedDefaultHeight;
     const effectiveExpandedRatio = Math.max(
@@ -468,6 +516,13 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     if (gestureState.dy > 0) {
       if (this.state.isExpanded || this.props.disableswipedownclose) {
         if (gestureState.dy < this.expandedHeight / 4 || this.props.disableswipedownclose) {
+          //reseting bottom sheet scrollview offset value to fix scrollview automatic scroll issue while collpsing the bottom sheet
+          setTimeout(() => {
+            if (this.state.scrollViewRef?.current) {
+              this.state.scrollViewRef.current.scrollTo({ x: 0, y: 0, animated: false });
+              this.updateState({ scrollOffset: 0 } as WmBottomsheetState);
+            }
+          }, this.animationDuration);
           let sheetMinimumHeight = this.props.bottomsheetminimumheight || 0.1;
           const targetHeight = this.props.disableswipedownclose ? sheetMinimumHeight * SCREEN_HEIGHT : this.calculatedHeight;
           const currentHeight = this.sheetHeight?.value || this.expandedHeight;
@@ -515,6 +570,51 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       }
     }
   }
+
+  private configurePanGesture = (pan: any) => {
+    pan
+      .enabled(true)
+      .onUpdate((event: any) => {  // ← Add : any
+        const gestureState = {
+          dy: event.translationY,
+          vy: event.velocityY,
+          moveX: event.x,
+          moveY: event.y,
+          vx: event.velocityX
+        };
+        if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared && this.state.scrollOffset <= 0 && this.containerscrollYoffset <= 0) {
+          const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
+          this.translateY.value = newTranslateY;
+          // Reset expand flag if dragging down
+          this.isDragHandleExpanding = false;
+        }
+        else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded && this.props.disablescrollonrest) {
+          // Only trigger expand once with threshold of -50px upward drag
+          this.isDragHandleExpanding = true;
+          this.expandBottomSheet();
+        }
+        // ... rest of logic
+      })
+      .onEnd((event: any) => {  // ← Add : any
+        const gestureState = {
+          dy: event.translationY,
+          vy: event.velocityY,
+          moveX: event.x,
+          moveY: event.y,
+          vx: event.velocityX
+        };
+        if (gestureState.dy > 0 && this.state.scrollOffset <= 0 && this.containerscrollYoffset <= 0) {
+          this.handleSwipeGesture(gestureState as any);
+        }
+      })
+      .onFinalize((event: any, success: boolean) => {  // ← Add types
+        if (!success) {
+          this.openSheet()
+        }
+      });
+
+    return pan;
+  };
   // panResponder for bottom sheet scroll view
   panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (_, gestureState) => {
@@ -652,8 +752,10 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
       }
       this.updateState({
         isExpanded: false,
-        localModalsOpened: [] as ModalOptions[]
+        localModalsOpened: [] as ModalOptions[],
+        scrollOffset: 0
       } as WmBottomsheetState);
+      this.containerscrollYoffset = 0
       this.handleClose();
     };
 
@@ -750,8 +852,16 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
               this.topInset = topInset;
             });
           }
+          const absoluteStyle = {
+            top: 0,
+            left: 0,
+            right: 0,
+          }
+          const rootStyle = props.modal
+            ? [this.styles.root, absoluteStyle]
+            : this.styles.root;
           return (
-            <View style={this.styles.root} {...this.getTestProps('keyboardview')}>
+            <View style={rootStyle} {...this.getTestProps('keyboardview')}>
               {this._background}
 
               <AnimatedBottomsheetContent
@@ -767,34 +877,51 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                 onDragHandlePress={this.handleDragHandlePress}
                 getTestProps={this.getTestProps.bind(this)}
                 enabledragsettle={props.enabledragsettle}
+                scrollRef={this.state.scrollViewRef}
+                containerScrollRef={this.containerscrollViewRef}
+                configurePanGesture={this.configurePanGesture}
               >
                 {(contentStyle: any) => (
-                  <ScrollView
-                    ref={this.state.scrollViewRef}
-                    style={this.styles.sheetContentContainer}
-                    contentContainerStyle={[this.styles.sheetScrollContent]}
-                    alwaysBounceVertical={false}
-                    alwaysBounceHorizontal={false}
-                    bounces={false}
-                    showsVerticalScrollIndicator={false}
-                    scrollEventThrottle={16}
-                    onScroll={this.handleScroll}
-                    nestedScrollEnabled={true}
-                    scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
-                    {...this.getTestProps('scorllview')}
-                  >
-                    {props.enablemodalsupport ? (
+                  props.issticky ? (
+                    props.enablemodalsupport ? (
                       <ModalProvider value={this.sheetModalService}>
-                        <Animated.View style={contentStyle}>
+                        <Animated.View style={[contentStyle, this.styles.sheetContentContainer, { overflow: 'hidden' }]}>
                           {props.children}
                         </Animated.View>
                       </ModalProvider>
                     ) : (
-                      <Animated.View style={contentStyle}>
+                      <Animated.View style={[contentStyle, this.styles.sheetContentContainer, { overflow: 'hidden' }]}>
                         {props.children}
                       </Animated.View>
-                    )}
-                  </ScrollView>
+                    )
+                  ) : (
+                    <ScrollView
+                      ref={this.state.scrollViewRef}
+                      style={this.styles.sheetContentContainer}
+                      contentContainerStyle={[this.styles.sheetScrollContent]}
+                      alwaysBounceVertical={false}
+                      alwaysBounceHorizontal={false}
+                      bounces={false}
+                      showsVerticalScrollIndicator={false}
+                      scrollEventThrottle={16}
+                      onScroll={this.handleScroll}
+                      nestedScrollEnabled={true}
+                      scrollEnabled={!props.issticky && (!props.disablescrollonrest || this.state.isExpanded)}
+                      {...this.getTestProps('scorllview')}
+                    >
+                      {props.enablemodalsupport ? (
+                        <ModalProvider value={this.sheetModalService}>
+                          <Animated.View style={contentStyle}>
+                            {props.children}
+                          </Animated.View>
+                        </ModalProvider>
+                      ) : (
+                        <Animated.View style={contentStyle}>
+                          {props.children}
+                        </Animated.View>
+                      )}
+                    </ScrollView>
+                  )
                 )}
               </AnimatedBottomsheetContent>
               {/*Adding SafeAreaView to ensure the bottom sheet is rendered above the Android button navigation bar when modal prop is false */}
@@ -858,15 +985,17 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                 }}
                 statusBarTranslucent={false}
               >
-                {wrapWithSafeArea(
-                  <KeyboardAvoidingView
-                    style={{ flex: 1 }}
-                    behavior={'padding'}
-                    keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
-                  >
-                    {this.renderContent(props)}
-                  </KeyboardAvoidingView>
-                )}
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  {wrapWithSafeArea(
+                    <KeyboardAvoidingView
+                      style={{ flex: 1 }}
+                      behavior={'padding'}
+                      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
+                    >
+                      {this.renderContent(props)}
+                    </KeyboardAvoidingView>
+                  )}
+                </GestureHandlerRootView>
               </Modal>
             );
           } else {
