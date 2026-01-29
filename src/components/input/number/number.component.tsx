@@ -44,6 +44,7 @@ export default class WmNumber extends BaseNumberComponent<WmNumberProps, WmNumbe
     let opts: any = {};
     const valueExpr = Platform.OS === 'web' ? 'value' : 'defaultValue';
     const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     opts[valueExpr] = this.state.textValue?.toString() || '';
     return (this._showSkeleton ? this.renderTextSkeleton() : 
     <WMTextInput
@@ -64,7 +65,7 @@ export default class WmNumber extends BaseNumberComponent<WmNumberProps, WmNumbe
         this.theme.mergeStyle(this.styles.root, foundationStyle?.root),
         this.state.isValid ? {} : this.theme.mergeStyle(this.styles.invalid, foundationStyle?.invalid),
         this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused) : {},
-        this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {},
+        this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled,  this.theme.getStyle(`${classname}`).disabled) : {},
       ]}
       keyboardType="numeric"
       background={this._background}

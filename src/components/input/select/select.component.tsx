@@ -163,6 +163,7 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
     const props = this.state.props;
     const select = this.styles.root as any;
     const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     return (
       /*
        * onLayout function is required.
@@ -172,7 +173,7 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
         style={[this.styles.root, this.state.isValid ? {} : this.styles.invalid, 
           { backgroundColor: props.disabled ? this.styles.disabledText.backgroundColor : this.styles.root.backgroundColor}, 
           this._showSkeleton ? { justifyContent: 'space-between' } : {},
-          props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {}]}
+          props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}]}
         ref={(ref) => {
           this.view = ref as View;
         }}

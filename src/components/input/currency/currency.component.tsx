@@ -59,6 +59,7 @@ export default class WmCurrency extends BaseNumberComponent<WmCurrencyProps, WmC
     let opts: any = {};
     const valueExpr = Platform.OS === 'web' ? 'value' : 'defaultValue';
     const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     opts[valueExpr] = this.state.textValue?.toString() || '';
     return (<View style={this.styles.root} onLayout={(event) => this.handleLayout(event)}>
       <View style={ (this._showSkeleton && !this.props.floatinglabel) ?  this.styles.skeletonLabelWrapper.root : this.styles.labelWrapper } accessible accessibilityLabel={this.state.currencySymbol}>
@@ -86,10 +87,10 @@ export default class WmCurrency extends BaseNumberComponent<WmCurrencyProps, WmC
             foundationStyle?.root,
             this.styles.inputNoLeftRadius
           ),
-          this.styles.text,
+          this.theme.mergeStyle(this.styles.text, foundationStyle?.text, this.theme.getStyle(`${classname}`)), 
           this.state.isValid ? {} : this.theme.mergeStyle(this.styles.invalid, foundationStyle?.invalid),
           this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused) : {},
-          this.state.props.disabled ? this.theme.mergeStyle(this.styles.inputNoLeftRadius,foundationStyle?.disabled) : {}
+          this.state.props.disabled ? this.theme.mergeStyle(this.styles.inputNoLeftRadius,foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}
         ]}
         {...opts}
         floatingLabel={props.floatinglabel}

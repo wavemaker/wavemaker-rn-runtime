@@ -53,6 +53,7 @@ export default class WmTextarea extends BaseInputComponent<WmTextareaProps, WmTe
     let opts: any = {};
     const valueExpr = Platform.OS === 'web' ? 'value' : 'defaultValue';
     const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     opts[valueExpr] = this.state.textValue?.toString() || '';
     return ( 
       <>
@@ -71,7 +72,7 @@ export default class WmTextarea extends BaseInputComponent<WmTextareaProps, WmTe
       placeholderTextColor={this.styles.placeholderText.color as any}
       isInputFocused={ this.state.isInputFocused }
       style={[this.styles.root, this.styles.text, this.state.isValid ? {} : this.styles.invalid, this.state.isInputFocused ? this.styles.focused : {},
-        this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {}
+        this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}
       ]}
       multiline={true}
       numberOfLines={4}
