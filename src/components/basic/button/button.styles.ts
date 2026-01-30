@@ -16,6 +16,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       root: {
           minHeight: 40,
           borderRadius: 32,
+          alignSelf: 'flex-start',
           paddingTop: 12,
           paddingBottom: 12,
           paddingLeft: 24,
