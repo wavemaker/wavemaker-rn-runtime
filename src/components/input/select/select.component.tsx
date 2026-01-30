@@ -30,6 +30,7 @@ export class WmSelectState extends BaseDatasetState<WmSelectProps> {
   position={} as PopoverPosition;
   selectWidth:number = 0;
   positionReady:boolean = false;
+  isinputFocused:boolean = false;
 }
 
 export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSelectState, WmSelectStyles> {
@@ -54,6 +55,7 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
     }
     if (!this.state.isOpened && !this.isComputing) {
       this.isComputing = true;
+      this.setState({ isinputFocused:true} as WmSelectState)
       try {
         this.showPopover();
       } finally {
@@ -132,7 +134,8 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
       this.setState({ 
         isOpened: false, 
         positionReady: false,
-        modalOptions: {} as ModalOptions 
+        modalOptions: {} as ModalOptions ,
+        isinputFocused:false
       } as WmSelectState);
     };
     this.hide = () => modalService.hideModal(this.state.modalOptions);
@@ -173,7 +176,9 @@ export default class WmSelect extends BaseDatasetComponent<WmSelectProps, WmSele
         style={[this.styles.root, this.state.isValid ? {} : this.styles.invalid, 
           { backgroundColor: props.disabled ? this.styles.disabledText.backgroundColor : this.styles.root.backgroundColor}, 
           this._showSkeleton ? { justifyContent: 'space-between' } : {},
-          props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}]}
+          props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {},
+          this.state.isinputFocused ? this.theme.mergeStyle(foundationStyle?.focused, this.theme.getStyle(`${classname}`).focused) : {}
+        ]}
         ref={(ref) => {
           this.view = ref as View;
         }}
