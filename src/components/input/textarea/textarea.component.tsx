@@ -71,7 +71,8 @@ export default class WmTextarea extends BaseInputComponent<WmTextareaProps, WmTe
         }}}
       placeholderTextColor={this.styles.placeholderText.color as any}
       isInputFocused={ this.state.isInputFocused }
-      style={[this.styles.root, this.styles.text, this.state.isValid ? {} : this.styles.invalid, this.state.isInputFocused ? this.styles.focused : {},
+      style={[this.styles.root, this.styles.text, this.state.isValid ? {} : this.styles.invalid, 
+        this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused, this.theme.getStyle(`${classname}`).focused) : {},
         this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}
       ]}
       multiline={true}

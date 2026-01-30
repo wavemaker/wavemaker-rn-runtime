@@ -83,13 +83,14 @@ export default class WmCurrency extends BaseNumberComponent<WmCurrencyProps, WmC
         isInputFocused={ this.state.isInputFocused }
         style={[
           this.theme.mergeStyle(
-            this.styles.input, 
+            this.styles.input,
+            foundationStyle ? this.styles.root : null, 
             foundationStyle?.root,
             this.styles.inputNoLeftRadius
           ),
           this.theme.mergeStyle(this.styles.text, foundationStyle?.text, this.theme.getStyle(`${classname}`)), 
           this.state.isValid ? {} : this.theme.mergeStyle(this.styles.invalid, foundationStyle?.invalid),
-          this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused) : {},
+          this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused, this.theme.getStyle(`${classname}`).focused) : {},
           this.state.props.disabled ? this.theme.mergeStyle(this.styles.inputNoLeftRadius,foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}
         ]}
         {...opts}
