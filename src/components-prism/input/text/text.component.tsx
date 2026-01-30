@@ -21,7 +21,12 @@ export default class WmText extends (CoreWmText as any) {
 
   public getStyleClassName(): string | undefined {
     const base = super.getStyleClassName?.();
-    return [base, PRISM_CLASS].filter(Boolean).join(' ');
+    const variant =
+      this.state?.props?.style ||
+      this.props?.style ||
+      'filled';
+    const variantClass = `${PRISM_CLASS}-${variant}`;
+    return [base, PRISM_CLASS, variantClass].filter(Boolean).join(' ');
   }
 
 
@@ -33,51 +38,52 @@ export default class WmText extends (CoreWmText as any) {
   }
 
   renderWidget(props: WmTextProps) {
-    const foundationStyle = this.theme.getStyle('app-input');
     const value = this.state.textValue?.toString() || '';
     const isEditable = !(props.disabled || props.readonly);
     const leadingIcon = props.leadingiconclass;
     const trailingIcon = props.trailingiconclass;
-    const showLeadingIcon = !!leadingIcon;
-    const showTrailingIcon = !!trailingIcon;
-    const variant =  props.style || 'filled';
-    // const variant = 'outlined';
-
-    const mergedContainerStyle = this.theme.mergeStyle(this.styles.container, foundationStyle?.root);
+    const showLeadingIcon = props.showleadingicon && !!leadingIcon;
+    const showTrailingIcon = props.showtrailingicon && !!trailingIcon;
+    const variant = props.style || 'filled';
+    const variantStyle = this.theme.getStyle(`${PRISM_CLASS}-${variant}`);
     const wrapperStyle = [
-      mergedContainerStyle,
-      this.state.isValid ? {} : this.theme.mergeStyle(this.styles.invalid, foundationStyle?.invalid),
-      this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused) : {},
-      this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {},
+      this.styles.container,
+      variantStyle?.container,
+      this.state.isValid ? null : (variantStyle?.invalid || this.styles.invalid),
+      this.state.isInputFocused ? (variantStyle?.focused || this.styles.focused) : null,
     ];
 
-    const inputStyle = [
-      (this.styles as any).input,
-      this.theme.mergeStyle(this.styles.text, foundationStyle?.text),
-    ];
+    const inputStyle = [this.styles?.input,this.styles.text];
 
-    const pageBgColor = ThemeVariables.INSTANCE.pageContentBgColor;
-    const resolvedContainerBg =
-      (StyleSheet.flatten(wrapperStyle as any) as any)?.backgroundColor ||
-      (mergedContainerStyle as any)?.backgroundColor ||
-      (this.styles as any)?.container?.backgroundColor ||
-      (foundationStyle as any)?.root?.backgroundColor;
+    const resolvedContainerBg =StyleSheet.flatten(wrapperStyle)?.backgroundColor || this.styles?.container?.backgroundColor;
   
-    const notchBgColor = resolvedContainerBg && resolvedContainerBg !== 'transparent' ? resolvedContainerBg : pageBgColor;
+    const notchBgColor = resolvedContainerBg && resolvedContainerBg !== 'transparent' ? resolvedContainerBg : undefined;
     const shouldFloat = !!(value || this.state.isInputFocused);
+    const flattenedInputStyle = StyleSheet.flatten(inputStyle);
+    const containerPaddingLeft = (this.styles?.container?.paddingLeft ?? 0) as number;
+    const leadingWidth = showLeadingIcon ? ((this.styles?.leadingIcon?.width ?? 0) as number) : 0;
+    const leadingGap = showLeadingIcon ? ((this.styles?.leadingIcon?.marginRight ?? 0) as number) : 0;
+    const inputPaddingLeft = (flattenedInputStyle?.paddingLeft ?? 10) as number;
+
+    const labelLeft = containerPaddingLeft + leadingWidth + leadingGap + inputPaddingLeft;
+
     const floatingLabelStyle = {
-      ...(this.styles.floatingLabel as any),
-      ...(showLeadingIcon
-        ? { left: (((this.styles.floatingLabel as any)?.left ?? 0)) } 
-        : {}),
+      ...(this.styles.floatingLabel),
+      left: labelLeft,
       ...(variant === 'outlined'
         ? {
-            top: shouldFloat ? 8 : (((this.styles.floatingLabel as any)?.top)),
+            top: shouldFloat ? 8 : ((this.styles.floatingLabel?.top)),
             ...(shouldFloat && notchBgColor ? { backgroundColor: notchBgColor } : {}),
             ...(shouldFloat ? { paddingHorizontal: 4 } : {}),
           }
         : { paddingHorizontal: 4 }),
     };
+
+    const baseActiveFloatingLabelStyle = (variantStyle?.activeFloatingLabel || this.styles.activeFloatingLabel) as any;
+    const activeFloatingLabelStyle = StyleSheet.flatten([
+      baseActiveFloatingLabelStyle,
+      variant === 'filled' && !showLeadingIcon ? { left: 10 } : null,
+    ]);
     return (
       <View>
       <View style={wrapperStyle}>
@@ -90,7 +96,7 @@ export default class WmText extends (CoreWmText as any) {
           <View style={this.styles.leadingIcon} pointerEvents="none">
             <WmIcon
               iconclass={leadingIcon}
-              iconsize={20}
+              iconsize={12}
               accessible={false}
               styles={{
                 root: { color: this.styles?.text?.color || '#666666' },
@@ -110,12 +116,12 @@ export default class WmText extends (CoreWmText as any) {
             ref.selectionStart = ref.selectionEnd = this.cursor;
           }}}
           value={value}
-          floatingLabel={props.floatinglabel}
+          floatingLabel={props.labeltext ?? props.floatinglabel}
           floatingLabelStyle={floatingLabelStyle}
-          activeFloatingLabelStyle={this.styles.activeFloatingLabel}
-          placeholderTextColor={this.styles.placeholderText?.color as any}
+          activeFloatingLabelStyle={activeFloatingLabelStyle}
+          placeholderTextColor={this.styles.placeholderText?.color}
           isInputFocused={ this.state.isInputFocused }
-          style={inputStyle as any}
+          style={inputStyle}
           keyboardType={this.state.keyboardType}
           autoComplete={props.autocomplete === "true" ? "username" : props.autocomplete === "false" ? "off" : props.autocomplete}
           autoFocus={props.autofocus}
@@ -144,14 +150,14 @@ export default class WmText extends (CoreWmText as any) {
             <View pointerEvents="none">
               <WmIcon
                 iconclass={trailingIcon}
-                iconsize={20}
+                iconsize={12}
                 accessible={false}
               />
             </View>
           </Pressable>
         ) : null}
       </View>
-       <Text>{props.supportingtext}</Text>
+       <Text style={this.styles. supportingText}>{props.supportingtext}</Text>
      </View>  
     );
   }
