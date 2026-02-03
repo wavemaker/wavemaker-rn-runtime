@@ -84,7 +84,7 @@ export default class WmCurrency extends BaseNumberComponent<WmCurrencyProps, WmC
         style={[
           this.theme.mergeStyle(
             this.styles.input,
-            foundationStyle ? this.styles.root : null, 
+            // foundationStyle ? this.styles.root : null, 
             foundationStyle?.root,
             this.styles.inputNoLeftRadius
           ),
