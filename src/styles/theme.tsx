@@ -403,6 +403,8 @@ export class Theme {
             if (this !== Theme.BASE && isWebPreviewMode()) {
                 this.checkStyleProperties('', clonedStyle);
             }
+            const baseTokens = this.extractTopLevelVariables(clonedStyle);
+            clonedStyle = this.cleanseStyleProperties(clonedStyle, baseTokens, name);
             style = deepCopy(parentStyle, clonedStyle);
             this.addTrace(`@${this.name}:${name}`, style, clonedStyle, parentStyle);
         }

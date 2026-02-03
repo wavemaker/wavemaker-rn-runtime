@@ -430,7 +430,7 @@ export default abstract class BaseApp extends React.Component implements Navigat
 
   componentDidMount() {
     // Setup global error handler
-    if (this.appConfig?.preferences?.enableGlobalErrorHandler !== false) {
+    if (this.appConfig?.preferences?.enableGlobalErrorHandler === true) {
       this.globalErrorHandlerCleanup = setupGlobalErrorHandler(
         (error, isFatal, errorInfo) => {
           // Trigger user error callback

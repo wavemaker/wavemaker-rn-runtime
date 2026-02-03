@@ -43,6 +43,9 @@ export default class WmTile extends BaseComponent<WmTileProps, WmTileState, WmTi
     <Tappable 
       {...this.getTestPropsForAction()} 
       target={this} 
+      styles={{
+        width: '100%'
+      }}
       disableTouchEffect={this.state.props.disabletoucheffect}
       onLayout={(event: LayoutChangeEvent) => this.handleLayout(event)}
     >
