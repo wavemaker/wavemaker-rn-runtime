@@ -367,7 +367,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
               return callBack.apply(this.proxy, args);
             } catch(e) {
                 console.error(e);
-                if(appConfig?.preferences?.enableGlobalErrorHandler !== false){
+                if(appConfig?.preferences?.enableGlobalErrorHandler === true){
                     throw e; // Re-throwing error to let ErrorBoundary or Global Handler catch it
                 }
             }
