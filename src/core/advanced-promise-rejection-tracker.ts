@@ -93,11 +93,7 @@ export class AdvancedPromiseRejectionTracker {
 
       const handler = (event: PromiseRejectionEvent) => {
         event.preventDefault(); // Prevent browser's default handling
-        const error =
-          event.reason instanceof Error
-            ? event.reason
-            : new Error(String(event.reason));
-        this.onRejectionHandler(error);
+        this.onRejectionHandler(event.reason);
       };
 
       window.addEventListener('unhandledrejection', handler);

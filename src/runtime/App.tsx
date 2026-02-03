@@ -60,7 +60,7 @@ import moment, { Moment } from 'moment';
 import ErrorBoundary from '../core/error-boundary.component';
 import { ScreenCaptureProtectionProvider, ScreenCaptureProtectionContextType } from '../core/screen-capture-protection.service';
 import { allowScreenCaptureAsync, preventScreenCaptureAsync } from 'expo-screen-capture';
-import { setupGlobalErrorHandler, GlobalErrorState } from '../core/global-error-handler.service';
+import { setupGlobalJsErrorHandler, GlobalErrorState } from '../core/global-error-handler.service';
 import Fallback from '../core/components/error-fallback/error-fallback.component';
 
 declare const window: any;
@@ -141,7 +141,7 @@ export default abstract class BaseApp extends React.Component implements Navigat
   public networkStatus = {} as NetworkState;
   public statusbarInsets: any;
   public globalError: GlobalErrorState | null = null;
-  private globalErrorHandlerCleanup: (() => void) | null = null;
+  private globalJsErrorHandlerCleanup: (() => void) | null = null;
 
   constructor(props: any) {
     super(props);
@@ -396,9 +396,24 @@ export default abstract class BaseApp extends React.Component implements Navigat
             errMsg = error.message || "Service Call Failed";
           }
           error.message = errMsg;
+          
+          // Mark as service error for priority handling
+          // Set flags on both error and config to handle wrapping scenarios
+          (error as any).__wmServiceError = true;
+          (error as any).__wmServiceErrorHandled = false;
+          if (error.config) {
+            (error.config as any).__wmServiceError = true;
+            (error.config as any).__wmServiceErrorHandled = false;
+          }
+          
           console.error(`Error ${errMsg} recieved from ${error.response?.config?.url}`);
           try {
             this.onServiceError(error.message, error);
+            // Mark as handled if onServiceError was successfully called
+            (error as any).__wmServiceErrorHandled = true;
+            if (error.config) {
+              (error.config as any).__wmServiceErrorHandled = true;
+            }
           } catch (e) {
             this.handleCallbackError(e, `Error in onServiceError callback`);
           }
@@ -429,22 +444,34 @@ export default abstract class BaseApp extends React.Component implements Navigat
   }
 
   componentDidMount() {
-    // Setup global error handler
-    if (this.appConfig?.preferences?.enableGlobalErrorHandler !== false) {
-      this.globalErrorHandlerCleanup = setupGlobalErrorHandler(
+    // Setup global JS error handler with granular control
+    const prefs = this.appConfig?.preferences;
+    const globalEnabled = prefs?.enableGlobalErrorHandler === true;
+    const enableSyncErrors = prefs?.enableJsSyncErrors !== false;
+    const enableAsyncErrors = prefs?.enableJsAsyncErrors !== false;
+    const showFallback = prefs?.showErrorFallback !== false;
+    
+    // Only setup if master switch is on and at least one error type is enabled
+    if (globalEnabled && (enableSyncErrors || enableAsyncErrors)) {
+      this.globalJsErrorHandlerCleanup = setupGlobalJsErrorHandler(
         (error, isFatal, errorInfo) => {
           // Trigger user error callback
           this.triggerOnError(error, errorInfo, 'javascript');
           
-          this.globalError = {
-            error,
-            errorInfo,
-            errorType: 'javascript',
-            isFatal
-          };
-          this.forceUpdate(); // Trigger re-render to show error fallback
+          // Only set global error state if fallback should be shown
+          if (showFallback) {
+            this.globalError = {
+              error,
+              errorInfo,
+              errorType: 'javascript',
+              isFatal
+            };
+            this.forceUpdate(); // Trigger re-render to show error fallback
+          }
         },
-        true // suppressDefaultErrorScreen = true when global error handler is enabled
+        true, // suppressDefaultErrorScreen = true when global error handler is enabled
+        enableSyncErrors,
+        enableAsyncErrors
       );
     }
 
@@ -481,9 +508,9 @@ export default abstract class BaseApp extends React.Component implements Navigat
     });
     this.cleanup.forEach(fn => fn());
     
-    // Cleanup global error handler
-    if (this.globalErrorHandlerCleanup) {
-      this.globalErrorHandlerCleanup();
+    // Cleanup global JS error handler
+    if (this.globalJsErrorHandlerCleanup) {
+      this.globalJsErrorHandlerCleanup();
     }
   }
 

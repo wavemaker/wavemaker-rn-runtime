@@ -24,6 +24,15 @@ export default interface AppConfig {
     setDrawerContent: any;
     theme: any;
     drawerType: any;
+    /**
+     * Application preferences that can include:
+     * - enableGlobalErrorHandler (boolean): Master switch for all error handling. Default: false (disabled)
+     * - enableRenderErrors (boolean): Enable React ErrorBoundary for component errors. Default: true
+     * - enableJsSyncErrors (boolean): Enable synchronous JavaScript error handling. Default: true
+     * - enableJsAsyncErrors (boolean): Enable asynchronous/promise rejection error handling. Default: true
+     * - showErrorFallback (boolean): Show error fallback UI when errors occur. Default: true
+     * - Other app-specific preferences...
+     */
     preferences:any;
     getServiceDefinitions: any;
     loggedInUser: any;

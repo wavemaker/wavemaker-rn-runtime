@@ -27,6 +27,17 @@ export default class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: any) {
+    // Check preferences before setting error state
+    const appConfig = injector.get<any>('APP_CONFIG');
+    const prefs = appConfig?.preferences;
+    const globalEnabled = prefs?.enableGlobalErrorHandler === true;
+    const renderEnabled = prefs?.enableRenderErrors !== false;
+    
+    // Only set hasError if error handling is enabled
+    if (!globalEnabled || !renderEnabled) {
+      return { hasError: false };
+    }
+    
     return { hasError: true };
   }
 
@@ -35,6 +46,17 @@ export default class ErrorBoundary extends React.Component<
   };
 
   componentDidCatch(error: any, info: any) {
+    // Check if error handling is enabled
+    const appConfig = injector.get<any>('APP_CONFIG');
+    const prefs = appConfig?.preferences;
+    const globalEnabled = prefs?.enableGlobalErrorHandler === true;
+    const renderEnabled = prefs?.enableRenderErrors !== false;
+    
+    // Only catch if both master switch and render errors are enabled
+    if (!globalEnabled || !renderEnabled) {
+      return;
+    }
+    
     // Trigger user error callback if app instance is available
     let appInstance = this.props.app;
     
@@ -60,6 +82,13 @@ export default class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
+      const appConfig = injector.get<any>('APP_CONFIG');
+      const showFallback = appConfig?.preferences?.showErrorFallback !== false;
+      
+      if (!showFallback) {
+        return null;
+      }
+      
       return <Fallback 
         error={this.state?.error} 
         info={this.state?.info} 
