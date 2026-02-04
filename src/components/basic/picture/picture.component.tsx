@@ -133,9 +133,9 @@ export default class WmPicture extends BaseComponent<WmPictureProps, WmPictureSt
             }
           } as WmPictureStyles;
         case 'rounded' :
-          return (this.theme.getStyle('rounded-image') as WmPictureStyles);
+          return (this.theme.mergeStyle({}, this.theme.getStyle('rounded-image')));
         case 'thumbnail' :
-          return (this.theme.getStyle('thumbnail-image') as WmPictureStyles);
+          return (this.theme.mergeStyle({}, this.theme.getStyle('thumbnail-image')));
       }
     }
     return {} as WmPictureStyles;
