@@ -181,7 +181,7 @@ export abstract class BaseChartComponent<T extends BaseChartComponentProps, S ex
     }
     return <VictoryAxis crossAxis={false} label={(props.xaxislabel || props.xaxisdatakey || "name") + (props.xunits ? `(${props.xunits})` : '')}
                         style={{
-                          axisLabel: this.theme.mergeStyle(this.styles.axisLabel, this.styles.yAxisLabel),
+                          axisLabel: this.theme.mergeStyle(this.styles.axisLabel, this.styles.xAxisLabel),
                           grid: props.hidegridxaxis ?
                               { stroke: null } :  this.theme.mergeStyle(this.styles.grid, this.styles.xGrid),
                           axis: props.showxaxis === false ?
