@@ -13,12 +13,10 @@ interface MemoState {
 export class WmMemo extends React.Component<MemoProps, MemoState> {
 
     private watcher: Watcher = null as any;
-    private isMounted: boolean = false;
 
     constructor(props: MemoProps) {
         super(props);
         this.watcher = props.watcher.create();
-        this.isMounted = false;
         this.state = {
             id: 0
         }
@@ -30,19 +28,11 @@ export class WmMemo extends React.Component<MemoProps, MemoState> {
         }, false) || this.state.id !== nextState.id;
     }
 
-    componentDidMount() {
-        this.isMounted = true;
-    }
-
     componentWillUnmount() {
-        this.isMounted = false;
         this.watcher && this.watcher.destroy();
     }
 
     refresh = () => {
-        if (!this.isMounted) {
-            return;
-        }
         this.setState({
             id: this.state.id + 1
         });

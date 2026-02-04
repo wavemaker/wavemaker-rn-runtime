@@ -106,7 +106,7 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
       } catch(e) {
         console.error(e);
       }
-      this.refresh();
+      this.appConfig.refresh();
       this.targetWidget && this.targetWidget.invokeEventCallback('onLoad', [null, this.proxy]);
       this.onContentReady = () => {};
     }
@@ -332,7 +332,7 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
     onFragmentReady() {
       this.cleanup.push(...Object.values({...this.Variables, ...this.Actions}).map(v => {
         return ((v as BaseVariable<any>)
-          .subscribe(VariableEvents.AFTER_INVOKE, () => this.refresh()));
+          .subscribe(VariableEvents.AFTER_INVOKE, () => this.App.refresh()));
       }));
       (Object.values({...this.fragmentVariables, ...this.fragmentActions} as BaseVariable<any>))
       .map(v => {
@@ -354,7 +354,7 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
       .then(() => {
         this.startUpVariablesLoaded = true;
         this.showContent = true;
-        this.refresh();
+        this.appConfig.refresh();
       });
     }
 
@@ -390,16 +390,10 @@ export default abstract class BaseFragment<P extends FragmentProps, S extends Fr
     }
 
     refresh() {
-      if (!this.initialized || !this.startUpVariablesLoaded) {
-        return;
-      }
       (injector.get('AppConfig') as AppConfig).refresh();
     }
 
     forceUpdate() {
-      if (!this.initialized) {
-        return;
-      }
       super.forceUpdate();
       Object.values(this.fragments).forEach((f: any) => (f as BaseFragment<any, any>).forceUpdate());
     }

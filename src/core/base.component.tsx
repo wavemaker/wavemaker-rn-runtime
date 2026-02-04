@@ -262,13 +262,6 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
 
     }
 
-    forceUpdate(callback?: () => void) {
-        if (!this.initialized || this.destroyed) {
-            return;
-        }
-        super.forceUpdate(callback);
-    }
-
     updateState(newPartialState: S, callback?: ()=>void) {
         if (this.destroyed) {
             return;
