@@ -77,10 +77,10 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     /* Check if any of the new layout props are provided. If not, return an empty
     style object to maintain backward compatibility. */
-    const isAutoLayoutPresent = 
-        direction !== undefined || 
-        wrap !== undefined || 
-        gap !== undefined || 
+    const isAutoLayoutPresent =
+        direction !== undefined ||
+        wrap !== undefined ||
+        gap !== undefined ||
         alignment !== undefined ||
         columngap !== undefined;
 
@@ -93,23 +93,34 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
     const dimensionStyle: ViewStyle = {};
     const isRow = direction === "row";
 
+    if (isInnerView) {
+      if (width && width !== 'hug') {
+        dimensionStyle.width = '100%';
+      }
+
+      if (height && height !== 'hug') {
+        dimensionStyle.height = '100%';
+      }
+      return dimensionStyle;
+    }
+
     if (height === 'fill') {
       if(!this.props?.['parent-direction']) {
         dimensionStyle.height = '100%';
       } else {
         if (isRow) {
-          dimensionStyle.alignSelf = 'stretch';        
+          dimensionStyle.alignSelf = 'stretch';
         } else {
-          dimensionStyle.flexGrow = 1;                 
+          dimensionStyle.flexGrow = 1;
         }
         dimensionStyle.height = undefined;
       }
-    } 
+    }
     else if (height === 'hug' || height === undefined) {
       if (isRow) {
-        dimensionStyle.alignSelf = 'flex-start';     
+        dimensionStyle.alignSelf = 'flex-start';
       } else {
-        dimensionStyle.flexGrow = 0;                 
+        dimensionStyle.flexGrow = 0;
       }
       dimensionStyle.height = undefined;
     }
@@ -120,25 +131,27 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
 
     if (width === 'fill') {
       if (isRow) {
-        dimensionStyle.flexGrow = 1;                
+        dimensionStyle.flexGrow = 1;
+        dimensionStyle.flexShrink = 1;
+        dimensionStyle.minWidth = 0;
       } else {
-        dimensionStyle.alignSelf = 'stretch';       
+        dimensionStyle.alignSelf = 'stretch';
       }
       dimensionStyle.width = undefined;
-    } 
+    }
     else if (width === 'hug') {
       if (isRow) {
-        dimensionStyle.flexGrow = 0;                 
+        dimensionStyle.flexGrow = 0;
       } else {
-        dimensionStyle.alignSelf = 'flex-start';     
+        dimensionStyle.alignSelf = 'flex-start';
       }
       dimensionStyle.width = undefined;
     }
     else if (width === undefined) {
       if (isRow) {
-        dimensionStyle.flexGrow = 0;                 
+        dimensionStyle.flexGrow = 0;
       } else {
-        dimensionStyle.alignSelf = 'stretch';       
+        dimensionStyle.alignSelf = 'stretch';
       }
       dimensionStyle.width = undefined;
     }
@@ -237,13 +250,13 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       ...this.getGapStyle()
     };
   }
-  
+
   public renderSkeleton(props: WmContainerProps): React.ReactNode {
       if(!props.showskeletonchildren) {
         const dimensions = {
           width: this.styles.root.width ? '100%' : undefined,
           height: this.styles.root.height ? '100%' : undefined
-        };    
+        };
         const skeletonStyles: WmSkeletonStyles = this.props?.styles?.skeleton || { root: {}, text: {}  } as WmSkeletonStyles
         return createSkeleton(this.theme, skeletonStyles, {
           ...this.styles.root
@@ -263,7 +276,7 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
       const topInsetsInYposition = (Platform.OS == 'ios' && !isEdgeToEdgeApp) ? (this.insets?.top || 0): 0
       if((this.context) && (this.context as StickyWrapperContextType).stickyContainerTranslateY) {
         (this.context as StickyWrapperContextType).stickyContainerTranslateY.value = py - topInsetsInYposition ;
-        this.updateState({ stickyContainerVisibility: true} as WmContainerState);     
+        this.updateState({ stickyContainerVisibility: true} as WmContainerState);
       }
     })
   }
@@ -308,13 +321,13 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
             </View>
           </StickyContainer>
         ) : <></>}
-        <Animated.View 
+        <Animated.View
           style={[
-            isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle, 
-            { opacity: this.stickyContainerOpacity }, 
+            isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle,
+            { opacity: this.stickyContainerOpacity },
             this.styles.content,
             isAutoLayout ? autoLayoutStyle : {}
-          ]} 
+          ]}
           ref={this.containerRef}
         >
           {this.renderContent(props)}
@@ -353,33 +366,33 @@ export default class WmContainer extends PartialHost<WmContainerProps, WmContain
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
           this.insets = insets;
           return (
-              <Animatedview 
-              entryanimation={props.animation} 
-              delay={props.animationdelay} 
+              <Animatedview
+              entryanimation={props.animation}
+              delay={props.animationdelay}
               style={[styles, isAutoLayout ? {...this.getDimensionStyle(this.props?.['parent-direction']), ...directionStyle} : {}]}
               onLayout={(event: LayoutChangeEvent, ref: React.RefObject<View>) => {
                 this.handleLayout(event, ref);
               }}
             >
               {this.getBackground()}
-              <Tappable 
-                {...this.getTestPropsForAction()} 
-                target={this} 
-                styles={[isAutoLayout ? { ...autoLayoutDimensions, ...directionStyle } : dimensions]} 
+              <Tappable
+                {...this.getTestPropsForAction()}
+                target={this}
+                styles={[isAutoLayout ? { ...autoLayoutDimensionsInner, ...directionStyle } : dimensions]}
                 disableTouchEffect={this.state.props.disabletoucheffect}
               >
                   {props.sticky ? (
                     this.renderStickyContent(props, dimensions, styles)
                   ) : !props.scrollable ? (
                     <View style={[
-                      isAutoLayout ? autoLayoutDimensionsInner : dimensions, 
+                      isAutoLayout ? autoLayoutDimensionsInner : dimensions,
                       this.styles.content,
-                      isAutoLayout ? { ...directionStyle, ...autoLayoutStyle } : {},
+                      isAutoLayout ? { ...directionStyle, ...autoLayoutStyle, minWidth: 0 } : {},
                       ]}>
                       {this.renderContent(props)}
                     </View>
                   ) : (
-                    <ScrollView 
+                    <ScrollView
                       style={[isAutoLayout ? autoLayoutDimensionsInner : dimensions as ViewStyle,
                         this.styles.content,
                         isAutoLayout ? {...directionStyle, ...autoLayoutStyle } : {} ]}

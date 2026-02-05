@@ -412,9 +412,11 @@ export default abstract class BaseDatetime extends BaseComponent<WmDatetimeProps
     const is24Hour = is12HourFormat ? false : props.is24hour;
     let rootStyles=this.styles.root;
     let updatedRootStyles = splitBorderColorInPlace(rootStyles);
+    const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     return (
         this.addTouchableOpacity(props, (
-        <View style={[updatedRootStyles, this.state.isValid ? {} : this.styles.invalid, this.state.isFocused ? this.styles.focused : null]} accessible={props.accessible} accessibilityLabel={props.accessibilitylabel || `Select ${props?.mode}`} accessibilityRole={props.accessibilityrole || 'button'} accessibilityHint={props.hint}>
+        <View style={[updatedRootStyles, this.state.isValid ? {} : this.styles.invalid, this.state.isFocused ? this.styles.focused : null, this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}]} accessible={props.accessible} accessibilityLabel={props.accessibilitylabel || `Select ${props?.mode}`} accessibilityRole={props.accessibilityrole || 'button'} accessibilityHint={props.hint}>
           {this._background}
             {props.floatinglabel ? (
             <FloatingLabel

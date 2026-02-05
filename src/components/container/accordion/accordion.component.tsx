@@ -99,6 +99,7 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
     const conditionalStyles = conditionalClass ? this.theme.getStyle(conditionalClass) : {};
     const dynamicTextStyles = conditionalStyles.text || {};
     const dynamicActiveHeaderStyles = conditionalStyles.activeHeaderTitle || {};
+    const dynamicTitleWrapperStyles = conditionalStyles.titleWrapper || {};
 
     const subheading = item.props.subheading ?? item.props.description;
     return item.props.show != false ? (
@@ -115,8 +116,9 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
                 isExpanded ? this.styles.activeHeader : {}]}
                 onPress={this.toggle.bind(this, index + 1, !isExpanded)}>
           {this.expandCollapseIcon(item, index, false, showIconOnLeft, true, isExpanded)}
-          {item.props.iconclass ? <WmIcon id={this.getTestId('icon')} styles={titleIconStyles} name={item.props.name + '_icon'} iconclass={item.props.iconclass}></WmIcon>: null}
-          <View style={{flexDirection: 'column', flex: 1, justifyContent: 'center'}}>
+          <View style={[this.styles.titleWrapper, dynamicTitleWrapperStyles]}>
+            {item.props.iconclass ? <WmIcon id={this.getTestId('icon')} styles={titleIconStyles} name={item.props.name + '_icon'} iconclass={item.props.iconclass}></WmIcon>: null}
+            <View style={{flexDirection: 'column', flex: 1, justifyContent: 'center'}}>
             {this._showSkeleton ?
              <WmLabel
                showskeleton={true}
@@ -150,6 +152,7 @@ export default class WmAccordion extends BaseComponent<WmAccordionProps, WmAccor
                 {...this.getTestPropsForAction(`header${index}_description`)}>
                   {subheading}
                </Text>) : null }
+            </View>
           </View>
           {this.expandCollapseIcon(item, index, true, !showIconOnLeft, true, isExpanded)}
         </TouchableOpacity>
