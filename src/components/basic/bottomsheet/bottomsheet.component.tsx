@@ -16,7 +16,7 @@ import { DEFAULT_CLASS, WmBottomsheetStyles } from './bottomsheet.styles';
 import { createSkeleton } from '../skeleton/skeleton.component';
 import { AccessibilityWidgetType, getAccessibilityProps } from '@wavemaker/app-rn-runtime/core/accessibility';
 import { ModalProvider, ModalService, ModalOptions } from '@wavemaker/app-rn-runtime/core/modal.service';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
 
 // Web-only: Runs all bottom sheet animations on the JS thread (sets useNativeDriver to false)
@@ -507,7 +507,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
           this.openSheet();
           return;
         }
-        if ((gestureState.dy > 100 || gestureState.vy > 0.5) &&  !this.props.disableswipedownclose) {
+        if ((gestureState.dy > 100 || gestureState.vy > 0.5) && !this.props.disableswipedownclose) {
           this.closeSheet();
         } else {
           this.openSheet();
@@ -518,13 +518,21 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   // panResponder for bottom sheet scroll view
   panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return true
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onMoveShouldSetPanResponder: (_, gestureState) => {
+      if (this.props.disablescrollonrest && !this.state.isExpanded) {
+        return Math.abs(gestureState.dy) > 2;
+      }
       // Only handle the gesture if we're at the top and swiping down
       return gestureState.dy > 0 && this.state.scrollOffset <= 0;
+
     },
 
     onPanResponderGrant: () => {
@@ -535,9 +543,17 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
     },
 
     onPanResponderMove: (_, gestureState) => {
+
       if (gestureState.dy > 0 && this.translateY && this.lastGestureDyShared) {
         const newTranslateY = Math.max(0, this.lastGestureDyShared.value + gestureState.dy);
         this.translateY.value = newTranslateY;
+        // Reset expand flag if dragging down
+        this.isDragHandleExpanding = false;
+      }
+      else if (gestureState.dy < 0 && this.props.expand && this.props.bottomsheetheightratio !== 1 && !this.isDragHandleExpanding && !this.state.isExpanded) {
+        // Only trigger expand once with threshold of -50px upward drag
+        this.isDragHandleExpanding = true;
+        this.expandBottomSheet();
       }
     },
 
@@ -727,6 +743,7 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
         {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
           // Store topInset for later use (avoid mutation during render)
           const topInset = insets?.top || 0;
+          const bottomInset = insets?.bottom || 0;
           // Update the instance variable outside of render cycle
           if (this.topInset !== topInset) {
             requestAnimationFrame(() => {
@@ -780,6 +797,8 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
                   </ScrollView>
                 )}
               </AnimatedBottomsheetContent>
+              {/*Adding SafeAreaView to ensure the bottom sheet is rendered above the Android button navigation bar when modal prop is false */}
+              {(Platform.OS === 'android' && !this.props.modal && bottomInset > 40) && <SafeAreaView edges={['bottom']} />}
 
               {props.enablemodalsupport && this.state.localModalsOpened && this.state.localModalsOpened.map((o, i) => (
                 <View
@@ -812,31 +831,49 @@ export default class WmBottomsheet extends BaseComponent<WmBottomsheetProps, WmB
   renderWidget(props: WmBottomsheetProps) {
     if (!this.state.isBottomsheetVisible) return null;
 
-    if (props.modal) {
+    return (
+      <SafeAreaInsetsContext.Consumer>
+        {(insets = { top: 0, bottom: 0, left: 0, right: 0 }) => {
+          // Use SafeAreaView on Android with button navigation to render the bottom sheet above the nav bar (when modal props is true)
+          // Button navigation is identified when bottom inset >= 40 
+          const hasButtonNavigation = Platform.OS === 'android' && (insets?.bottom || 0) >= 40;
 
-      return (
-        <Modal
-          visible={this.state.isBottomsheetVisible}
-          transparent={true}
-          animationType="none"
-          onRequestClose={() => {
-            if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
-              this.closeSheet();
+          const wrapWithSafeArea = (children: React.ReactNode) => {
+            if (hasButtonNavigation) {
+              return <SafeAreaView style={{ flex: 1 }}>{children}</SafeAreaView>;
             }
-          }}
-          statusBarTranslucent={false}
-        >
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={'padding'}
-            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
-          >
-            {this.renderContent(props)}
-          </KeyboardAvoidingView>
-        </Modal>
-      );
-    } else {
-      return this.renderContent(props);
-    }
+            return children;
+          };
+
+          if (props.modal) {
+            return (
+              <Modal
+                visible={this.state.isBottomsheetVisible}
+                transparent={true}
+                animationType="none"
+                onRequestClose={() => {
+                  if (!this.props.disableswipedownclose && this.props.autoclose !== 'disabled') {
+                    this.closeSheet();
+                  }
+                }}
+                statusBarTranslucent={false}
+              >
+                {wrapWithSafeArea(
+                  <KeyboardAvoidingView
+                    style={{ flex: 1 }}
+                    behavior={'padding'}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : undefined}
+                  >
+                    {this.renderContent(props)}
+                  </KeyboardAvoidingView>
+                )}
+              </Modal>
+            );
+          } else {
+            return this.renderContent(props);
+          }
+        }}
+      </SafeAreaInsetsContext.Consumer>
+    );
   }
 }

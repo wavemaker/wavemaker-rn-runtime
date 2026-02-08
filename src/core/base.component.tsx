@@ -21,6 +21,7 @@ import { TextIdPrefixConsumer } from './testid.provider';
 import { isScreenReaderEnabled } from './accessibility';
 import { Tappable, TappableContext } from './tappable.component';
 import { WmComponentNode } from './wm-component-tree';
+import AppConfig from './AppConfig';
 
 export const WIDGET_LOGGER = ROOT_LOGGER.extend('widget');
 
@@ -104,7 +105,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     private i18nService = injector.I18nService.get();
     public testIdPrefix = '';
     private _showView = true;
-    public closestTappable?: Tappable;   
+    public closestTappable?: Tappable;
     public componentNode: WmComponentNode;
     public layout: Layout = {
         x: 0, y:0, width:0, height:0, px:0, py:0
@@ -204,7 +205,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             this.destroyParentListeners();
         });
     }
-    
+
     public reestimateDimensions() {
         const d = {
             vw: this.vw,
@@ -249,10 +250,10 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     setPropDefault(propName: string, value: any) {
         this.propertyProvider.setDefault(propName, value);
     }
-    
-    onPropertyChange(name: string, $new: any, $old: any) {        
+
+    onPropertyChange(name: string, $new: any, $old: any) {
     }
-     
+
     getDefaultStyles() {
         return this.theme.getStyle(this.defaultClass);
     }
@@ -341,7 +342,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         this.notifier.destroy();
         this.notifier.notify('destroy', []);
     }
-    
+
     componentDidUpdate(prevProps: Readonly<T>, prevState: Readonly<S>, snapshot?: any): void {
         if (this.propertyProvider.check(this.props)) {
             this.forceUpdate();
@@ -351,12 +352,17 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     invokeEventCallback(eventName: string, args: any[]) {
         //@ts-ignore
         const callBack: Function = this.props[eventName];
+        const appConfig = injector.get<AppConfig>('APP_CONFIG');
+
         args = args && args.map(a => (a === this) ? this.proxy : a)
         if (callBack) {
             try {
               return callBack.apply(this.proxy, args);
             } catch(e) {
                 console.error(e);
+                if(appConfig?.preferences?.enableGlobalErrorHandler === true){
+                    throw e; // Re-throwing error to let ErrorBoundary or Global Handler catch it
+                }
             }
         }
     }
@@ -379,7 +385,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
     public cleanRefresh() {
         this.forceUpdate(() => this.notifier.notify('forceUpdate', []));
     }
-    
+
     public renderSkeleton (props: T): ReactNode {
         return null;
     }
@@ -425,7 +431,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                 }
             }
             setPosition(newLayoutPosition);
-            const componentRef = ref !== null ? ref : this.baseView 
+            const componentRef = ref !== null ? ref : this.baseView
             // Layout values by measure
             if(componentRef?.measure){
                 const updateLayout = ()=>{
@@ -434,11 +440,11 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                         if (this.reestimateDimensions && this.reestimateDimensions() && this.hasStyleCalcExpression) {
                             this.forceUpdate();
                         }
-                    }); 
+                    });
                 }
                 updateLayout();
                 InteractionManager.runAfterInteractions(() => {
-                    requestAnimationFrame(updateLayout); 
+                    requestAnimationFrame(updateLayout);
                 })
             }
         } else {
@@ -448,7 +454,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             }
         }
     }
-    
+
     copyStyles(property: string, from: any, to: any) {
         if (!isUndefined(from[property])) {
         to[property] = from[property];
@@ -484,19 +490,19 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             )
         }
         return (
-            <Animatable.View 
-                key={this.state.animationId} 
+            <Animatable.View
+                key={this.state.animationId}
                 {...this.state.animatableProps}
             >
                 {n}
             </Animatable.View>);
     }
-    
+
     private setBackground() {
         const bgStyle = this.styles.root as any;
         this._background = (
             <>
-            <BackgroundComponent 
+            <BackgroundComponent
                 image={bgStyle.backgroundImage}
                 position={bgStyle.backgroundPosition}
                 size={bgStyle.backgroundSize}
@@ -511,7 +517,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
             }} style={[{
                 borderWidth: 2,
                 overflow: 'hidden',
-                backgroundColor: '#FFFF0033', 
+                backgroundColor: '#FFFF0033',
                 borderColor: 'orange',
                 borderStyle: 'dashed',
                 zIndex: 1000,
@@ -601,7 +607,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
        const isPageContentWidget = this.defaultClass && this.defaultClass === 'app-page-content'
        const isCurrentParentIsContent = this.parent && this.parent.defaultClass && this.parent.defaultClass === 'app-content'
        const showSkeletonInPageContent = this.parent && this.parent.state?.props?.showskeleton === false
-    
+
        if(isPageContentWidget && isCurrentParentIsContent && showSkeletonInPageContent) {
         return false;
        }
@@ -630,7 +636,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
         });
         return result;
     }
- 
+
     private getDependenciesFromContext(fn: () => ReactNode) {
         return (
         <TappableContext.Consumer>{(tappable) => {
@@ -645,33 +651,33 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                             return (<ParentContext.Consumer>
                                 {(parent) => {
                                     this.setParent(parent);
-                                    this._showSkeleton = this.state.props.showskeleton !== false 
+                                    this._showSkeleton = this.state.props.showskeleton !== false
                                         && (this.parent?._showSkeleton || this.state.props.showskeleton === true) && this.hideSkeletonInPageContentWhenDisabledInPage() === undefined
                                     return (
                                         <ParentContext.Provider value={this}>
                                             <ThemeConsumer>
-                                                {(theme) => {                                
+                                                {(theme) => {
                                                     this.theme = theme || BASE_THEME;
                                                     return fn();
                                                 }}
                                             </ThemeConsumer>
                                         </ParentContext.Provider>);
-                                }}    
+                                }}
                                 </ParentContext.Consumer>);
                             }}
                         </AssetConsumer>);
                     }}
                 </TextIdPrefixConsumer>)}}
-        </TappableContext.Consumer>); 
+        </TappableContext.Consumer>);
     }
-    
+
     public render(): ReactNode {
         const props = this.state.props;
         const selectedLocale = this.i18nService.getSelectedLocale();
         return this.getDependenciesFromContext(() => {
             WIDGET_LOGGER.info(() => `${this.props.name || this.constructor.name} is rendering.`);
             this._showView = this._showView || this.showView();
-            if (this.state.hide 
+            if (this.state.hide
                 || (!this.isVisible() && this.hideMode === HideMode.DONOT_ADD_TO_DOM)
                 || !this._showView) {
                 return null;
@@ -685,6 +691,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                 props.disabled ? this.theme.getStyle(this.defaultClass + '-disabled') : null,
                 this.isRTL ? this.theme.getStyle(this.defaultClass + '-rtl') : null,
                 classname && this.theme.getStyle(classname),
+                classname && props.disabled ? this.theme.getStyle(`${classname}.${this.defaultClass}-disabled`) : null,
                 this.isRTL && classname ? this.theme.getStyle(classname + '-rtl') : null,
                 props.showindevice && this.theme.getStyle('d-all-none ' + props.showindevice.map(d => `d-${d}-flex`).join(' ')),
                 this.props.styles,
@@ -697,12 +704,12 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
              if (classname && this.childComponentStyleKeys.length > 0) {
                 const customStyles = this.theme.getStyle(classname);
                 this.childComponentStyleKeys.forEach(key => {
-                    if (customStyles && this.styles && this.styles[key]) {
-                        (this.styles as any)[key] = this.theme.mergeStyle(this.styles[key], customStyles);
+                    if (customStyles && this.calcStyles && (this.calcStyles as any)[key]) {
+                        (this.calcStyles as any)[key] = this.theme.mergeStyle((this.calcStyles as any)[key], customStyles);
                     }
                 });
             }
-            
+
             this.hasStyleCalcExpression = false;
 
             this.styles = this.evaluateCalcStyles(this.calcStyles);
@@ -722,7 +729,7 @@ export abstract class BaseComponent<T extends BaseProps, S extends BaseComponent
                 this.styles.root.position  = undefined;
                 return this.renderFixedContainer(props);
             }
-            return this.addAnimation(this.renderWidget(this.state.props));        
+            return this.addAnimation(this.renderWidget(this.state.props));
         });
     }
 }

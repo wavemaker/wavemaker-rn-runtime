@@ -14,4 +14,5 @@ export default class WmContainerProps extends PartialHostProps {
   alignment?: string;
   gap?: number | string | 'auto';
   columngap?: number | string | 'auto';
+  "parent-direction"?: string;
 }

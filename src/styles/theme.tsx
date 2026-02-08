@@ -97,10 +97,12 @@ export class Theme {
         return injector.get<AppConfig>('APP_CONFIG');
     }
 
-    public enableTrace(flag: boolean) {
+    public enableTrace(flag: boolean, resetCache: boolean = true) {
         this.traceEnabled = flag;
-        this.reset();
-        this.children.forEach(t => t.enableTrace(flag));
+        if (resetCache && resetCache !== 'false' as any){ 
+            this.reset(); 
+        }
+        this.children.forEach(t => t.enableTrace(flag, resetCache));
     }
 
     public subscribe(event: ThemeEvent, fn: Function) {
@@ -143,6 +145,9 @@ export class Theme {
                 val = this.replaceVariables(val, baseTokens, classNames, inheritedTokens);
                 }
             });
+        }
+        if(isString(val) && val.match(/^-?\d+(\.\d+)?$/)) {
+            return parseFloat(val);
         }
         return val;
     }
@@ -300,6 +305,12 @@ export class Theme {
             style['marginTop'] = style['marginTop'] ?? style['margin'];
             style['marginBottom'] = style['marginBottom'] ?? style['margin'];
             delete style['margin'];
+        }      
+        if (!isNil(style['opacity']) && typeof style['opacity'] === 'string' && style['opacity'].endsWith('%')) {
+            const percentage = parseFloat(style['opacity']);
+            if (!isNaN(percentage)) {
+                style['opacity'] = percentage / 100;
+            }
         }
         if (!isNil(style['padding'])) {
             style['paddingLeft'] = style['paddingLeft'] ?? style['padding'];
@@ -340,6 +351,9 @@ export class Theme {
                   }
                 }
               }
+        }
+        if (!isNil(style['color']) && style['color'] === 'transparent') {
+            style['color'] = 'rgba(255, 255, 255, 0)'
         }
         if (!isNil(style['color']) && style['color'] === 'transparent') {
             style['color'] = 'rgba(255, 255, 255, 0)'

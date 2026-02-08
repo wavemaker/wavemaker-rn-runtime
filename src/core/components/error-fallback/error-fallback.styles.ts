@@ -130,7 +130,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
       fontSize: 18,
       color: '#3B82F6',
       borderRadius: 6,
-      padding: 0,
+      paddingRight:0,
     },
     copiedIcon: {
       color: '#48bb78',
@@ -210,6 +210,7 @@ BASE_THEME.registerStyle((themeVariables, addStyle) => {
     text: defaultStyles.errorLabel,
   });
   addStyle('error-fallback-error-message', '', {
+    root:{width:"100%"},
     text: defaultStyles.errorMessage,
   });
   addStyle('error-fallback-toggle-heading', '', {

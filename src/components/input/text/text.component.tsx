@@ -53,6 +53,7 @@ export default class WmText extends BaseInputComponent<WmTextProps, WmTextState,
     let opts: any = {};
     const valueExpr = Platform.OS === 'web' ? 'value' : 'defaultValue';
     const foundationStyle = this.theme.getStyle('app-input');
+    const classname = this.state.props.classname ? this.state.props.classname.split(" ").pop() : '';
     opts[valueExpr] = this.state.textValue?.toString() || '';
     return (
         <WMTextInput
@@ -74,10 +75,10 @@ export default class WmText extends BaseInputComponent<WmTextProps, WmTextState,
           placeholderTextColor={this.styles.placeholderText.color as any}
           isInputFocused={ this.state.isInputFocused }
           style={[this.theme.mergeStyle(this.styles.root, foundationStyle?.root), 
-            this.theme.mergeStyle(this.styles.text, foundationStyle?.text), 
+            this.theme.mergeStyle(this.styles.text, foundationStyle?.text, this.theme.getStyle(`${classname}`)), 
             this.state.isValid ? {} : this.theme.mergeStyle(this.styles.invalid, foundationStyle?.invalid), 
-            this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused) : {},
-            this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled) : {}]}
+            this.state.isInputFocused ? this.theme.mergeStyle(this.styles.focused, foundationStyle?.focused, this.theme.getStyle(`${classname}`).focused) : {},
+            this.state.props.disabled ? this.theme.mergeStyle(foundationStyle?.disabled, this.theme.getStyle(`${classname}`).disabled) : {}]}
           keyboardType={this.state.keyboardType}
           autoComplete={props.autocomplete === "true" ? "username" : props.autocomplete === "false" ? "off" : props.autocomplete}
           autoFocus={props.autofocus}
